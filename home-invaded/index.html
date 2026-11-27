@@ -6,72 +6,103 @@
 <title>Home Invaded</title>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f3e9dc;--dim:#a79f93;--amber:#f2b35b}
+:root{--ink:#f3e9dc;--dim:#a79f93;--amber:#f2b35b;--red:#ff4a2a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:15px/1.4 system-ui,-apple-system,sans-serif}
-video,canvas{position:fixed;inset:0;width:100%;height:100%}
-video{object-fit:cover;filter:saturate(.55) contrast(1.15) brightness(.95)}
-#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:g .4s steps(4) infinite}
+#stage{position:fixed;inset:0}
+#stage.shake{animation:shake .45s linear}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-14px,8px) rotate(-1deg)}40%{transform:translate(12px,-10px) rotate(1deg)}60%{transform:translate(-8px,6px)}80%{transform:translate(6px,-4px)}}
+video,canvas{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:cover;filter:saturate(.6) contrast(1.12)}
+video.glitch{filter:saturate(1.8) hue-rotate(160deg) contrast(1.6);transform:translateX(8px) skewX(4deg)}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:g .4s steps(4) infinite}
 @keyframes g{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
-#hud{position:fixed;inset:0;pointer-events:none}
-#status{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;display:grid;gap:5px}
+.ui{position:fixed;pointer-events:none}
+#status{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;display:grid;gap:5px}
+#status[hidden]{display:none}
 #clock{font-family:"Special Elite","Courier New",monospace;font-size:15px}
 .bar{display:grid;grid-template-columns:48px 96px;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
 .bar i{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 .bar b{display:block;height:100%;width:100%}
 #handS{font-size:12px;color:var(--dim)}
-#msg{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(52vw,560px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(16px,2.4vmin + 7px,22px);text-shadow:0 1px 3px #000,0 0 12px #000;transition:opacity .4s}
-#arrow{position:absolute;font-size:34px;color:#ff5a3a;text-shadow:0 0 12px #000;opacity:0;transition:opacity .3s}
-#flashBtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:var(--ink);font:600 14px system-ui,sans-serif;pointer-events:auto}
-#flashBtn:active{background:rgba(242,179,91,.35)}
+#msg{left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(52vw,560px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(16px,2.4vmin + 7px,22px);text-shadow:0 1px 3px #000,0 0 12px #000;transition:opacity .4s}
+#arrow{top:50%;margin-top:-22px;font-size:40px;color:var(--red);text-shadow:0 0 14px #000;opacity:0;transition:opacity .25s}
+.btn{position:fixed;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:var(--ink);font:600 14px system-ui,sans-serif;pointer-events:auto;width:var(--s);height:var(--s)}
+.btn[hidden]{display:none}
+.btn:active,.btn.on{background:rgba(242,179,91,.35);border-color:var(--amber)}
+#bSwing{--s:96px;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom))}
+#bFlash{--s:70px;right:calc(max(18px,env(safe-area-inset-right)) + 108px);bottom:max(22px,env(safe-area-inset-bottom))}
+#bCharge{--s:70px;right:max(30px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 110px);font-size:12px;text-align:center;line-height:1.1}
 #hurt,#white{position:fixed;inset:0;pointer-events:none;opacity:0}
 #hurt{background:radial-gradient(ellipse at center,transparent 30%,rgba(170,0,0,.9))}
 #white{background:#fff}
-.screen{position:fixed;inset:0;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.92);text-align:center;z-index:5;overflow:auto}
+#scanUI{position:fixed;inset:0;pointer-events:none;display:none}
+#scanUI.on{display:block}
+#scanTitle{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(80vw,640px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(17px,2.6vmin + 8px,24px);text-shadow:0 1px 3px #000,0 0 12px #000}
+#scanSub{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 64px);left:50%;transform:translateX(-50%);width:min(80vw,600px);text-align:center;color:#e8dfd2;text-shadow:0 1px 3px #000,0 0 8px #000}
+#ring{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:96px;height:96px}
+#tray{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#tray img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid var(--amber)}
+#scanBtn{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));pointer-events:auto;min-height:52px;padding:0 24px;border-radius:26px;border:1px solid var(--amber);background:rgba(20,14,8,.75);color:var(--ink);font:600 16px system-ui,sans-serif}
+#scanBtn[disabled]{opacity:.35}
+#boxDraw{position:absolute;border:2px dashed var(--amber);background:rgba(242,179,91,.12);display:none}
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.93);text-align:center;z-index:5;overflow:auto}
 .screen[hidden]{display:none}
 h1{font-family:"Special Elite","Courier New",monospace;font-weight:400;font-size:clamp(34px,6vmin + 14px,58px);margin:0 0 6px;line-height:1.05}
 .screen p{margin:6px auto;max-width:580px;color:var(--dim)}
 .tag{color:var(--amber)!important;font-family:"Special Elite","Courier New",monospace;font-size:17px}
-ol{max-width:540px;margin:12px auto;text-align:left;color:var(--dim);padding-left:22px}
+ol{max-width:560px;margin:12px auto;text-align:left;color:var(--dim);padding-left:22px}
 ol b{color:var(--ink)}
 .go{margin-top:12px;min-height:52px;padding:0 32px;border-radius:26px;border:1px solid var(--amber);background:rgba(242,179,91,.18);color:var(--ink);font:600 17px system-ui,sans-serif}
-.go:focus-visible,#flashBtn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.go:focus-visible,.btn:focus-visible,#scanBtn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #err{color:#ff8a7a!important}
 @media(max-width:600px){#msg{width:88vw;top:120px}}
-@media(prefers-reduced-motion:reduce){#grain{animation:none}}
+@media(prefers-reduced-motion:reduce){#grain{animation:none}#stage.shake{animation:none}}
 </style>
 </head>
 <body>
-<video id="cam" playsinline muted autoplay></video>
-<canvas id="dark"></canvas>
-<canvas id="three"></canvas>
-<canvas id="top"></canvas>
-<div id="grain"></div>
-<div id="hud">
-  <div id="status">
-    <div id="clock">12:00 AM</div>
-    <div class="bar">Light<i><b id="fL" style="background:#f2d08a"></b></i></div>
-    <div class="bar">Health<i><b id="fH" style="background:#8fcf8a"></b></i></div>
-    <div id="handS">Hand: –</div>
-  </div>
-  <div id="msg"></div>
-  <div id="arrow">&#10148;</div>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="dark"></canvas>
+  <canvas id="three"></canvas>
+  <canvas id="top"></canvas>
 </div>
-<button id="flashBtn">Flash</button>
+<div id="grain"></div>
+
+<div id="scanUI">
+  <div id="scanTitle"></div>
+  <div id="scanSub"></div>
+  <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="rgba(0,0,0,.5)" stroke="rgba(255,255,255,.15)" stroke-width="8"/><g id="ringSegs"></g><text id="ringTxt" x="50" y="56" text-anchor="middle" fill="#f3e9dc" font-size="18" font-family="system-ui">0%</text></svg>
+  <div id="tray"></div>
+  <div id="boxDraw"></div>
+  <button id="scanBtn">Next</button>
+</div>
+
+<div class="ui" id="status" hidden>
+  <div id="clock">12:00 AM</div>
+  <div class="bar">Light<i><b id="fL" style="background:#f2d08a"></b></i></div>
+  <div class="bar">Health<i><b id="fH" style="background:#8fcf8a"></b></i></div>
+  <div id="handS">Hand: –</div>
+</div>
+<div class="ui" id="msg"></div>
+<div class="ui" id="arrow">&#10148;</div>
+<button class="btn" id="bSwing" hidden>Swing</button>
+<button class="btn" id="bFlash" hidden>Flash</button>
+<button class="btn" id="bCharge" hidden>Shake or hold</button>
 <div id="hurt"></div><div id="white"></div>
 
 <div class="screen" id="start">
   <div>
     <h1>Home Invaded</h1>
-    <p class="tag">Your room. Tonight. Something is in it.</p>
+    <p class="tag">Your room. Your furniture. One of them is lying.</p>
     <ol>
-      <li><b>Turn off the lights</b> (or dim them), put on <b>headphones</b>, and stand in the middle of the room.</li>
-      <li>Your phone is your <b>flashlight</b>. Turn around to look. It's somewhere in your room.</li>
-      <li><b>Make a fist</b> on the glowing frying pan to pick it up. <b>Swing your hand fast</b> to hit.</li>
-      <li>Its core turns <b>red</b> right before it lunges. <b>Swing then</b> to block it.</li>
-      <li>When it collapses, <b>keep your light on it</b> to burn it away. <b>Pinch</b> batteries to recharge.</li>
+      <li><b>Keep your room lights ON.</b> The game makes it dark. Your camera needs light to see your hand.</li>
+      <li><b>Scan:</b> turn slowly all the way around, then <b>draw boxes around 3 pieces of your furniture</b> (couch, chair, door, closet).</li>
+      <li>Something will <b>become</b> one of them. Shine your light on furniture that looks <b>wrong</b>, or <b>closer</b> than it should be.</li>
+      <li><b>Swing your hand fast</b> (or tap Swing) when its eyes flash red. Hit it, then <b>burn it</b> with your light.</li>
+      <li>Light dying? <b>Shake your phone</b> to recharge it. Wear <b>headphones</b>.</li>
     </ol>
-    <p>Stay where you are and turn in place. Don't walk around in the dark.</p>
+    <p>Stand in one spot and turn in place the whole time.</p>
     <button class="go" id="go">Start (allow camera and motion)</button>
     <p id="err"></p>
   </div>
@@ -90,454 +121,459 @@ import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@med
 {
 const THREE = window.THREE;
 const $ = id => document.getElementById(id);
-const NIGHT = 300;
-const video = $('cam'), dark = $('dark'), dctx = dark.getContext('2d'), top = $('top'), tctx = top.getContext('2d');
+const video = $('cam'), dark = $('dark'), dctx = dark.getContext('2d'), topC = $('top'), tctx = topC.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 
-// ================= 3D scene laid over your real room =================
+// ================= 3D layer: rotation only, so anything pinned to a direction stays put =================
 const renderer = new THREE.WebGLRenderer({canvas: $('three'), alpha: true, antialias: true});
 renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 40);
-camera.position.set(0, 1.4, 0);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 50);
 scene.add(camera);
-scene.add(new THREE.HemisphereLight(0x2a3040, 0x0a0806, 0.25));
 
-// Your flashlight: a spotlight from the phone.
-const BEAM = 0.36;
-const torchLight = new THREE.SpotLight(0xfff1d6, 1.9, 12, BEAM, 0.6, 1.4);
-torchLight.castShadow = true; torchLight.shadow.mapSize.set(512, 512); torchLight.shadow.camera.near = 0.1; torchLight.shadow.bias = -0.0005;
-torchLight.position.set(0, -0.05, 0); torchLight.target.position.set(0, -0.05, -1);
-camera.add(torchLight); camera.add(torchLight.target);
-const flashLight = new THREE.PointLight(0xffffff, 0, 10, 1.5); camera.add(flashLight);
+// ================= game state (declared early: used by input handlers) =================
+const G = {state: 'intro', t: 0, roundT: 0, round: 0, rounds: 3, hp: 100, swingCool: 0, swingAnim: 0, flashAt: 0, dawn: -1, nextEvent: 8, holdCharge: false};
+const torch = {on: true, battery: 100, flicker: 0};
 
-// An invisible floor that only shows shadows, so 3D things sit on your real floor.
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({opacity: 0.55}));
-floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-
-const std = (c, r = 0.85, m = 0, e = 0) => new THREE.MeshStandardMaterial({color: c, roughness: r, metalness: m, emissive: e});
-const place = (obj, angle, d) => obj.position.set(-Math.sin(angle) * d, 0, -Math.cos(angle) * d);
-const polar = obj => ({a: Math.atan2(-obj.position.x, -obj.position.z), d: Math.hypot(obj.position.x, obj.position.z)});
-function shadowAll(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); }
-
-// --- an armchair (the disguise), rounded so it reads as furniture ---
-function rounded(w, h, d, r, mat) {
-  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
-  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
-  const g = new THREE.ExtrudeGeometry(s, {depth: d - r, bevelEnabled: true, bevelSize: r * 0.6, bevelThickness: r * 0.5, bevelSegments: 3, curveSegments: 6});
-  g.translate(0, 0, -(d - r) / 2);
-  return new THREE.Mesh(g, mat);
-}
-const fabric = std(0x3a302b, 0.95), legMat = std(0x2a1a10, 0.6);
-function armchair() {
-  const g = new THREE.Group(), parts = [];
-  const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); parts.push(m); return m; };
-  add(rounded(0.82, 0.2, 0.78, 0.06, fabric), 0, 0.38, 0.02);
-  add(rounded(0.62, 0.12, 0.62, 0.05, std(0x443a35, 0.95)), 0, 0.53, 0.06);
-  const back = add(rounded(0.84, 0.62, 0.18, 0.07, fabric), 0, 0.78, -0.33); back.rotation.x = -0.12;
-  add(rounded(0.16, 0.3, 0.78, 0.06, fabric), -0.43, 0.6, 0.02);
-  add(rounded(0.16, 0.3, 0.78, 0.06, fabric), 0.43, 0.6, 0.02);
-  [[-0.34, 0.3], [0.34, 0.3], [-0.34, -0.3], [0.34, -0.3]].forEach(([x, z]) => {
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.28, 8), legMat); add(l, x, 0.14, z);
-  });
-  shadowAll(g);
-  return {g, parts};
-}
-
-// --- the Mimic: disguise + true form (jointed limbs, a glowing core, eyes) ---
-const M = {root: new THREE.Group(), state: 'disguised', hp: 3, exposure: 0, unseen: 0, timer: 0, burn: 0, dark: 0};
-scene.add(M.root);
-const chair = armchair(); M.disguise = chair.g; M.parts = chair.parts; M.root.add(chair.g);
-M.form = new THREE.Group(); M.form.visible = false; M.root.add(M.form);
-const skin = std(0x5c524b, 0.5, 0.05), sinew = std(0x3e2a24, 0.7);
-M.limbs = [];
-for (let i = 0; i < 6; i++) {
-  const arm = new THREE.Group(); arm.position.set(i % 2 ? 0.25 : -0.25, 0.75 - Math.floor(i / 2) * 0.16, 0.05);
-  let parent = arm; const segs = [];
-  [0.55, 0.5, 0.42].forEach((len, k) => {
-    const j = new THREE.Group(); j.position.y = k ? segs[k - 1].len : 0;
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035 - k * 0.008, 0.045 - k * 0.01, len, 8), k ? skin : sinew);
-    m.position.y = len / 2; j.add(m); parent.add(j); parent = j; segs.push({j, len});
-    if (k === 2) { const claw = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.14, 6), std(0x1c1614, 0.4)); claw.position.y = len + 0.06; j.add(claw); }
-  });
-  arm.userData = {side: i % 2 ? -1 : 1, row: Math.floor(i / 2), segs};
-  M.form.add(arm); M.limbs.push(arm);
-}
-const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), std(0x161312, 0.55)); body.scale.set(1, 1.25, 0.8); body.position.y = 0.8; M.form.add(body);
-M.coreMat = new THREE.MeshStandardMaterial({color: 0xff7a1a, emissive: 0xff4a00, emissiveIntensity: 1.2, roughness: 0.3});
-const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), M.coreMat); core.position.set(0, 0.78, 0.22); M.form.add(core);
-M.coreLight = new THREE.PointLight(0xff6a10, 0, 3, 2); M.coreLight.position.copy(core.position); M.root.add(M.coreLight);
-const eyeMat = new THREE.MeshStandardMaterial({color: 0x400000, emissive: 0xff1a0a, emissiveIntensity: 2.4});
-[-0.09, 0.09].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), eyeMat); e.position.set(x, 1.12, 0.22); M.form.add(e); });
-shadowAll(M.form);
-
-// --- the frying pan and batteries ---
-function panModel() {
-  const g = new THREE.Group();
-  const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0.17, 0.045), new THREE.Vector2(0.162, 0.05), new THREE.Vector2(0.14, 0.01), new THREE.Vector2(0, 0.01)];
-  const pan = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), std(0x1f1f22, 0.35, 0.8)); g.add(pan);
-  const h = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.022, 0.04), std(0x3a2414, 0.7)); h.position.set(0.31, 0.04, 0); g.add(h);
-  shadowAll(g); return g;
-}
-const pan = {obj: panModel(), held: false, glow: new THREE.PointLight(0xffb050, 0.6, 1.2, 2)};
-pan.obj.add(pan.glow); pan.glow.position.y = 0.15; scene.add(pan.obj);
-const battery = {obj: null};
-function spawnBattery() {
-  const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 14), std(0x2c8a44, 0.4, 0.3, 0x0a4018)); b.rotation.z = Math.PI / 2; b.position.y = 0.04; g.add(b);
-  const l = new THREE.PointLight(0x40ff70, 0.8, 1.2, 2); l.position.y = 0.12; g.add(l);
-  shadowAll(g); scene.add(g); battery.obj = g;
-  place(g, view.yaw + (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.8), 1.3);
-  say('A battery glows on the floor nearby. Pinch it to pick it up.');
-}
-
-// ================= looking around: motion sensors, or drag as a fallback =================
-const view = {yaw: 0, pitch: -0.15, gyro: false, a0: null};
+// ================= looking around =================
+const view = {yaw: 0, pitch: 0, gyro: false, a0: null};
 const zee = new THREE.Vector3(0, 0, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), eul = new THREE.Euler();
 let ori = null;
-function onOrient(e) {
-  if (e.alpha == null) return;
-  if (view.a0 === null) view.a0 = e.alpha;
-  ori = e; view.gyro = true;
-}
+function onOrient(e) { if (e.alpha == null) return; if (view.a0 === null) view.a0 = e.alpha; ori = e; view.gyro = true; }
 function applyOrientation() {
   if (view.gyro && ori) {
-    const deg = Math.PI / 180, screenAngle = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * deg;
+    const deg = Math.PI / 180, sa = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * deg;
     eul.set(ori.beta * deg, (ori.alpha - view.a0) * deg, -ori.gamma * deg, 'YXZ');
-    camera.quaternion.setFromEuler(eul); camera.quaternion.multiply(q1); camera.quaternion.multiply(q0.setFromAxisAngle(zee, -screenAngle));
-  } else {
-    camera.quaternion.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, 'YXZ'));
-  }
+    camera.quaternion.setFromEuler(eul); camera.quaternion.multiply(q1); camera.quaternion.multiply(q0.setFromAxisAngle(zee, -sa));
+  } else camera.quaternion.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, 'YXZ'));
   camera.updateMatrixWorld();
   const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   view.yaw = Math.atan2(-f.x, -f.z); if (view.gyro) view.pitch = Math.asin(Math.max(-1, Math.min(1, f.y)));
 }
+// drag to look (only when the phone has no motion sensor)
 let dragId = null, dx0 = 0, dy0 = 0;
-addEventListener('pointerdown', e => { if (e.target.closest('button,.screen')) return; dragId = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; });
+addEventListener('pointerdown', e => { if (view.gyro || G.state !== 'play' || e.target.closest('button,.screen')) return; dragId = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; });
 addEventListener('pointermove', e => {
-  if (e.pointerId !== dragId || view.gyro) return;
+  if (e.pointerId !== dragId) return;
   view.yaw += (e.clientX - dx0) * 0.005; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + (e.clientY - dy0) * 0.005));
   dx0 = e.clientX; dy0 = e.clientY;
 });
 addEventListener('pointerup', e => { if (e.pointerId === dragId) dragId = null; });
 
-// ================= screen helpers =================
+// ================= screen =================
 function resize() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 1.5);
-  [dark, top].forEach(c => { c.width = W * DPR; c.height = H * DPR; });
+  [dark, topC].forEach(c => { c.width = W * DPR; c.height = H * DPR; });
   dctx.setTransform(DPR, 0, 0, DPR, 0, 0); tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
-  // A phone's main camera sees about 64 degrees across in landscape.
-  const hfov = W > H ? 64 : 50;
-  camera.fov = 2 * Math.atan(Math.tan(hfov * Math.PI / 360) * (H / W)) * 180 / Math.PI;
+  // The phone's main camera sees about 64 degrees across its long side; the screen shows a cropped part of that.
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
+  const longPx = Math.max(vw, vh), focalVideo = (longPx / 2) / Math.tan(32 * Math.PI / 180);
+  const focalScreen = focalVideo * s;
+  camera.fov = 2 * Math.atan((H / 2) / focalScreen) * 180 / Math.PI;
   camera.aspect = W / H; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
-const beamRadius = () => Math.tan(BEAM * 0.85) / Math.tan(camera.fov * Math.PI / 360) * (H / 2);
-function toScreen3(p) {
-  const v = p.clone().project(camera);
-  return {x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, front: v.z < 1 && p.clone().sub(camera.position).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)) > 0};
+const focalPx = () => (H / 2) / Math.tan(camera.fov * Math.PI / 360);
+const beamR = () => Math.min(W, H) * 0.34;
+function dirFromScreen(x, y) { return new THREE.Vector3(x / W * 2 - 1, -(y / H * 2 - 1), 0.5).unproject(camera).normalize(); }
+function toScreen(v3) {
+  const p = v3.clone().project(camera);
+  const front = v3.clone().dot(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)) > 0;
+  return {x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, front};
 }
-const mCenter = () => new THREE.Vector3(M.root.position.x, 0.75, M.root.position.z);
-function onScreen(p) { const s = toScreen3(p); return s.front && s.x > -40 && s.x < W + 40 && s.y > -40 && s.y < H + 40; }
-function inBeam(p) { if (!torch.on) return false; const s = toScreen3(p); return s.front && Math.hypot(s.x - W / 2, s.y - H / 2) < beamRadius() * 1.05; }
+function onScreen(v3, pad = 0) { const s = toScreen(v3); return s.front && s.x > -pad && s.x < W + pad && s.y > -pad && s.y < H + pad; }
+function lightAt(v3) { if (!torch.on) return 0; const s = toScreen(v3); if (!s.front) return 0; return Math.hypot(s.x - W / 2, s.y - H / 2) < beamR() ? 1 : 0; }
+
+// ================= the Mimic: your real furniture photo, that twitches, opens eyes, tears a mouth, and burns =================
+const vert = `varying vec2 vUv; uniform float breathe, time; void main(){ vUv = uv; vec3 p = position; p *= 1.0 + breathe * 0.015 * sin(time * 1.7); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+const frag = `
+precision highp float;
+uniform sampler2D map; uniform float time, twitch, reveal, burn, red, light, dawn;
+varying vec2 vUv;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+void main(){
+  vec2 uv = vUv;
+  float tear = step(0.55, hash(vec2(floor(time * 18.0), floor(uv.y * 14.0))));
+  uv.x += sin(uv.y * 38.0 + time * 30.0) * (twitch * 0.018 + reveal * 0.04) * tear;
+  uv.y += sin(uv.x * 9.0 + time * 3.0) * reveal * 0.025;
+  vec4 c = texture2D(map, clamp(uv, 0.0, 1.0));
+  vec2 e = min(vUv, 1.0 - vUv); float feather = smoothstep(0.0, 0.14, min(e.x, e.y));
+  float rot = noise(vUv * 6.0 + time * 0.15);
+  c.rgb *= 1.0 - reveal * 0.45 * rot;
+  c.rgb = mix(c.rgb, c.rgb * vec3(0.75, 0.6, 0.55), reveal * 0.6);
+  vec2 L = vec2(0.38, 0.62), R = vec2(0.62, 0.62);
+  float blink = step(0.06, fract(time * 0.23));
+  float eye = (1.0 - smoothstep(0.04, 0.075, length((vUv - L) * vec2(1.0, 1.5)))) + (1.0 - smoothstep(0.04, 0.075, length((vUv - R) * vec2(1.0, 1.5))));
+  eye *= reveal * blink;
+  vec2 m = (vUv - vec2(0.5, 0.34)) * vec2(1.0, 2.2 + (1.0 - reveal) * 30.0);
+  float mouth = (1.0 - smoothstep(0.1, 0.14, length(m) + noise(vUv * 28.0) * 0.06)) * reveal;
+  c.rgb = mix(c.rgb, vec3(0.03, 0.0, 0.0), mouth);
+  float teeth = step(0.6, fract(vUv.x * 22.0)) * (1.0 - smoothstep(0.0, 0.03, abs(abs(vUv.y - 0.34) - 0.035 * reveal))) * mouth;
+  c.rgb = mix(c.rgb, vec3(0.75, 0.7, 0.6), teeth);
+  c.rgb *= mix(0.09, 1.0, max(light, dawn));
+  vec3 eyeCol = mix(vec3(1.0, 0.45, 0.1), vec3(1.0, 0.05, 0.02), red);
+  c.rgb = mix(c.rgb, eyeCol * 2.2, clamp(eye, 0.0, 1.0));
+  float n = noise(vUv * 11.0);
+  if (burn > 0.0 && n < burn) discard;
+  float edge = (1.0 - smoothstep(0.0, 0.07, n - burn)) * step(0.001, burn);
+  c.rgb = mix(c.rgb, vec3(1.0, 0.55, 0.15) * 2.0, edge);
+  gl_FragColor = vec4(c.rgb, feather);
+}`;
+
+// ================= scanned furniture =================
+const things = [];
+const R0 = 3;
+function captureBox(x0, y0, x1, y1) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
+  const toV = (x, y) => ({x: (x - W / 2) / s + vw / 2, y: (y - H / 2) / s + vh / 2});
+  const padX = (x1 - x0) * 0.12, padY = (y1 - y0) * 0.12;
+  const a = toV(x0 - padX, y0 - padY), b = toV(x1 + padX, y1 + padY);
+  const cw = 384, ch = Math.min(768, Math.max(64, Math.round(384 * (b.y - a.y) / (b.x - a.x))));
+  const cnv = document.createElement('canvas'); cnv.width = cw; cnv.height = ch;
+  cnv.getContext('2d').drawImage(video, a.x, a.y, b.x - a.x, b.y - a.y, 0, 0, cw, ch);
+  const tex = new THREE.CanvasTexture(cnv);
+  const t = {dir: dirFromScreen((x0 + x1) / 2, (y0 + y1) / 2), wPx: (x1 - x0) * 1.24, hPx: (y1 - y0) * 1.24, tex, thumb: cnv.toDataURL('image/jpeg', 0.7)};
+  things.push(t);
+  const img = document.createElement('img'); img.src = t.thumb; img.alt = 'Scanned furniture'; $('tray').appendChild(img);
+}
+
+// ================= the Mimic =================
+const M = {mesh: null, mat: null, thing: null, state: 'none', dist: R0, hp: 3, exposure: 0, unseen: 0, timer: 0, burnT: 0, darkT: 0};
+function makeMimic(thing) {
+  if (M.mesh) { scene.remove(M.mesh); M.mesh.geometry.dispose(); }
+  const f = focalPx();
+  const geo = new THREE.PlaneGeometry(R0 * thing.wPx / f, R0 * thing.hPx / f, 1, 1);
+  M.mat = new THREE.ShaderMaterial({vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false,
+    uniforms: {map: {value: thing.tex}, time: {value: 0}, twitch: {value: 0}, reveal: {value: 0}, burn: {value: 0}, red: {value: 0}, light: {value: 0}, dawn: {value: 0}, breathe: {value: 1}}});
+  M.mesh = new THREE.Mesh(geo, M.mat); scene.add(M.mesh);
+  Object.assign(M, {thing, state: 'disguised', dist: R0, hp: 3, exposure: 0, unseen: 0, timer: 0, burnT: 0, darkT: 0});
+  placeMimic();
+}
+function placeMimic() { M.mesh.position.copy(M.thing.dir).multiplyScalar(M.dist); M.mesh.lookAt(0, 0, 0); }
+const mPos = () => M.mesh ? M.mesh.position.clone() : new THREE.Vector3(0, 0, -5);
 
 // ================= hand tracking =================
 let hands = null;
-const hand = {seen: false, x: 0, y: 0, fist: false, pinch: false, vx: 0, vy: 0, lastT: 0, pts: null};
-function videoToScreen(p) {
-  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
-  return {x: (p.x * vw - vw / 2) * s + W / 2, y: (p.y * vh - vh / 2) * s + H / 2};
-}
-const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const hand = {seen: false, x: 0, y: 0, vx: 0, vy: 0, lastT: 0};
+function videoToScreen(p) { const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh); return {x: (p.x * vw - vw / 2) * s + W / 2, y: (p.y * vh - vh / 2) * s + H / 2}; }
 function readHand(now) {
   const lm = hands.detectForVideo(video, now)?.landmarks?.[0];
-  if (!lm) { hand.seen = false; hand.vx *= 0.5; hand.vy *= 0.5; return; }
-  const p = lm.map(videoToScreen); hand.pts = p;
-  const ids = [0, 5, 9, 13, 17];
+  if (!lm) { hand.seen = false; hand.vx *= 0.6; hand.vy *= 0.6; return; }
+  const p = lm.map(videoToScreen), ids = [0, 5, 9, 13, 17];
   const cx = ids.reduce((s, i) => s + p[i].x, 0) / 5, cy = ids.reduce((s, i) => s + p[i].y, 0) / 5;
   const dt = Math.max(1, now - hand.lastT) / 1000;
-  if (hand.seen) { hand.vx = hand.vx * 0.5 + (cx - hand.x) / dt * 0.5; hand.vy = hand.vy * 0.5 + (cy - hand.y) / dt * 0.5; }
+  if (hand.seen && dt < 0.25) { hand.vx = hand.vx * 0.4 + (cx - hand.x) / dt * 0.6; hand.vy = hand.vy * 0.4 + (cy - hand.y) / dt * 0.6; }
   hand.x = cx; hand.y = cy; hand.lastT = now; hand.seen = true;
-  const palm = d2(p[0], p[9]) || 1;
-  const reach = [8, 12, 16, 20].reduce((s, i) => s + d2(p[i], p[0]), 0) / 4 / palm;
-  if (hand.fist && reach > 1.55) hand.fist = false; else if (!hand.fist && reach < 1.25) hand.fist = true;
-  const pinchD = d2(p[4], p[8]) / palm;
-  if (hand.pinch && pinchD > 0.5) hand.pinch = false; else if (!hand.pinch && pinchD < 0.3) hand.pinch = true;
 }
 
-// ================= sound: 3D, so you hear where it is =================
-let ac = null, breath = null, panner = null, hb = 0;
+// ================= sound =================
+let ac = null, panner = null, breath = null, hb = 0;
+function noiseBuf(sec) { const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1; return b; }
 function startAudio() {
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), c = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 550; bp.Q.value = 1.4;
-    const lfo = ac.createOscillator(), lfoGain = ac.createGain(); lfo.frequency.value = 0.32; lfoGain.gain.value = 0.5;
-    const swell = ac.createGain(); swell.gain.value = 0.5; lfo.connect(lfoGain).connect(swell.gain);
+    panner = ac.createPanner(); panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = 1; panner.rolloffFactor = 1.1; panner.connect(ac.destination);
+    const src = ac.createBufferSource(); src.buffer = noiseBuf(2); src.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 1.5;
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.3; lg.gain.value = 0.5;
+    const sw = ac.createGain(); sw.gain.value = 0.5; lfo.connect(lg).connect(sw.gain);
     breath = ac.createGain(); breath.gain.value = 0;
-    panner = ac.createPanner(); panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = 1; panner.rolloffFactor = 1.2;
-    src.connect(bp).connect(swell).connect(breath).connect(panner).connect(ac.destination);
-    src.start(); lfo.start();
+    src.connect(bp).connect(sw).connect(breath).connect(panner); src.start(); lfo.start();
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), drone = ac.createGain(); o1.frequency.value = 43; o2.frequency.value = 43.7;
+    drone.gain.value = 0.05; o1.connect(drone); o2.connect(drone); drone.connect(ac.destination); o1.start(); o2.start();
   } catch (e) { ac = null; }
 }
-function beep(f, d, type = 'sine', v = 0.2, f2) {
+function tone(f, d, type = 'sine', v = 0.2, f2, dest) {
   if (!ac) return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+  o.connect(g).connect(dest || ac.destination); o.start(t); o.stop(t + d + 0.02);
 }
-function hiss(v = 0.35, d = 1) {
+function noiseHit(v, d, freq, type = 'highpass', dest) {
   if (!ac) return;
-  const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
-  for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = b; f.type = 'highpass'; f.frequency.value = 2200; g.gain.value = v;
-  s.connect(f).connect(g).connect(panner || ac.destination); s.start();
+  const s = ac.createBufferSource(); s.buffer = noiseBuf(d);
+  const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f).connect(g).connect(dest || ac.destination); s.start();
 }
-function updateAudio() {
-  if (!ac || !panner) return;
-  const p = M.root.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-  const L = ac.listener;
-  if (L.positionX) { L.positionX.value = 0; L.positionY.value = 1.4; L.positionZ.value = 0; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
-  else { L.setPosition(0, 1.4, 0); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
-  if (panner.positionX) { panner.positionX.value = p.x; panner.positionY.value = 0.9; panner.positionZ.value = p.z; } else panner.setPosition(p.x, 0.9, p.z);
+function whisper() { if (!ac) return; for (let i = 0; i < 4; i++) setTimeout(() => noiseHit(0.5, 0.18 + Math.random() * 0.15, 1800 + Math.random() * 1600, 'bandpass', panner), i * 190 + Math.random() * 80); }
+function scream() { tone(900, 1.2, 'sawtooth', 0.22, 120, panner); tone(1340, 1.0, 'square', 0.08, 200, panner); noiseHit(0.6, 1.2, 1500, 'highpass', panner); }
+function stinger() { [110, 117, 155.6].forEach(f => tone(f, 1.4, 'sawtooth', 0.22, f * 0.5)); noiseHit(0.9, 0.9, 400, 'lowpass'); }
+function updateListener() {
+  if (!ac) return;
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), L = ac.listener, p = mPos();
+  if (L.forwardX) { L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
+  else L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z);
+  if (panner.positionX) { panner.positionX.value = p.x; panner.positionY.value = p.y; panner.positionZ.value = p.z; } else panner.setPosition(p.x, p.y, p.z);
 }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-// ================= game state =================
-const G = {state: 'start', t: 0, hp: 100, swingCool: 0, flashAt: 0, dawn: -1};
-const torch = {on: true, battery: 100};
+// ================= shake to recharge =================
+let shakeE = 0, lastAcc = null;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  if (lastAcc) shakeE += Math.abs(a.x - lastAcc.x) + Math.abs(a.y - lastAcc.y) + Math.abs(a.z - lastAcc.z);
+  lastAcc = {x: a.x, y: a.y, z: a.z};
+}
+
+// ================= helpers =================
 let msgT = 0, hurtA = 0, whiteA = 0;
-function say(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 3.8; }
-function clock() { const h = Math.min(6, G.t / NIGHT * 6), hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh || 12) + ':' + String(mm).padStart(2, '0') + ' AM'; }
+function say(t, sec = 3.8) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = sec; }
+function clock() { const h = Math.min(6, (G.round + Math.min(1, G.roundT / 80)) * 2), hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh || 12) + ':' + String(mm).padStart(2, '0') + ' AM'; }
+function glitch(ms = 140) { video.classList.add('glitch'); setTimeout(() => video.classList.remove('glitch'), ms); }
+function shake() { const s = $('stage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
 
-function setupNight() {
-  place(pan.obj, 0, 1.0); pan.obj.rotation.y = 0.6;
-  place(M.root, Math.PI * 0.85, 3.2); M.root.lookAt(0, 0, 0);
-}
-
-// ================= the Mimic's behaviour =================
-function reveal(text) {
-  if (M.state !== 'disguised') return;
-  M.state = 'hunt'; M.form.visible = true;
-  M.parts.forEach(p => { p.rotation.x += (Math.random() - 0.5) * 1.2; p.rotation.z += (Math.random() - 0.5) * 1.2; p.position.multiplyScalar(1.25); });
-  say(text); hiss(0.5, 1.3); buzz([60, 40, 120]); beep(70, 1.2, 'sawtooth', 0.12, 35);
-}
+// ================= Mimic behaviour =================
+const speedK = () => 1 + G.round * 0.3;
+function reveal(text) { if (M.state !== 'disguised') return; M.state = 'hunt'; say(text); scream(); buzz([60, 40, 160]); glitch(260); shake(); }
 function stun(s) { M.state = 'stunned'; M.timer = s; }
-function startDying(text) { if (M.state === 'dying' || M.state === 'dead') return; M.form.visible = true; M.state = 'dying'; M.timer = 1.6; say(text); hiss(0.35, 1.8); }
 function hitMimic() {
   const s = M.state;
-  if (s === 'disguised') { reveal('You hit the chair and it SCREAMED.'); stun(1.2); }
-  else if (s === 'windup') { say('BLOCKED! Its core is open. Hit it!'); stun(3); beep(900, 0.25, 'triangle', 0.25, 500); }
+  if (s === 'disguised') { reveal('You hit it and it SCREAMED. That was never furniture.'); stun(1.3); }
+  else if (s === 'windup') { say('BLOCKED! Now hit it!'); stun(2.8); tone(900, 0.25, 'triangle', 0.25, 500); whiteA = 0.35; }
   else if (s === 'stunned') {
-    M.hp--; buzz(80);
-    if (M.hp <= 0) { M.state = 'weak'; M.burn = 0; M.dark = 0; say('It collapsed! Keep your light on it to burn it away.'); }
-    else { say('Direct hit! (' + M.hp + ' more)'); M.timer = Math.max(M.timer, 0.8); }
+    M.hp--; buzz(80); shake();
+    if (M.hp <= 0) { M.state = 'weak'; M.burnT = 0; M.darkT = 0; say('It collapsed! Keep your light on it to burn it away.'); }
+    else { say('Direct hit! (' + M.hp + ' more)'); M.timer = Math.max(M.timer, 0.9); }
   } else if (s === 'hunt' || s === 'recover') { say('BONG. It staggers. Hit it again!'); stun(1.2); }
 }
-function animateLimbs(now, k) {
-  M.limbs.forEach((arm, i) => {
-    const u = arm.userData, t = now / 1000;
-    arm.rotation.z = u.side * (0.9 + u.row * 0.35) + Math.sin(t * 3 * k + i) * 0.25 * k;
-    arm.rotation.x = -0.4 + Math.sin(t * 2.2 * k + i * 1.7) * 0.3 * k;
-    u.segs[1].j.rotation.z = -u.side * (0.7 + Math.sin(t * 4 * k + i) * 0.3 * k);
-    u.segs[2].j.rotation.z = -u.side * (0.6 + Math.cos(t * 5 * k + i) * 0.35 * k);
-  });
-}
-function moveMimic(dist, dt, speed) {
-  const p = polar(M.root); const nd = Math.max(dist, p.d - speed * dt);
-  place(M.root, p.a, nd); M.root.lookAt(0, 0, 0);
-}
+function hurt(n) { G.hp = Math.max(0, G.hp - n); hurtA = 1; buzz(300); stinger(); shake(); if (G.hp <= 0) finish(false); else say('It got you! Swing when its eyes flash red.'); }
 function updateMimic(dt, now) {
-  if (M.state === 'dead') return;
-  const c = mCenter(), seen = onScreen(c), beam = inBeam(c), d = polar(M.root).d;
-  animateLimbs(now, M.state === 'windup' ? 2.2 : M.state === 'stunned' ? 0.4 : M.state === 'weak' ? 0.15 : 1);
-  M.coreLight.intensity = M.form.visible ? 1.2 * M.coreMat.emissiveIntensity : 0;
+  if (!M.mesh || M.state === 'none' || M.state === 'dead') return;
+  const p = mPos(), seen = onScreen(p, 30), lit = lightAt(p), u = M.mat.uniforms;
+  u.time.value = now / 1000; u.light.value += (lit - u.light.value) * Math.min(1, dt * 10); u.dawn.value = Math.max(0, G.dawn);
+  u.reveal.value += ((M.state === 'disguised' ? 0 : 1) - u.reveal.value) * Math.min(1, dt * 2.5);
+  u.red.value = M.state === 'windup' ? 1 : 0;
+  u.breathe.value = M.state === 'disguised' ? 1 : 3;
+  const calm = G.round === 0 ? 14 : 5;
   switch (M.state) {
     case 'disguised':
-      if (G.t < 25) break; // a calm start
-      if (beam) {
-        M.exposure += dt; const k = 0.03 * M.exposure / 2.2;
-        M.disguise.position.set((Math.random() - 0.5) * k, 0, (Math.random() - 0.5) * k);
-        if (breath) breath.gain.value = 0.15;
-        if (M.exposure >= 2.2) reveal('The armchair twitched... it was never a chair.');
+      if (G.roundT < calm) break;
+      if (seen && lit) {
+        M.exposure += dt; u.twitch.value = M.exposure / 1.8;
+        if (breath) breath.gain.value = 0.35;
+        if (Math.random() < dt * 2) tone(60 + Math.random() * 40, 0.15, 'square', 0.05, 40, panner);
+        if (M.exposure >= 1.8 / speedK() + 0.4) reveal(['It moved. Your furniture is ALIVE.', 'That is NOT yours anymore.', 'It wore your room like a skin.'][G.round]);
         break;
       }
-      M.exposure = Math.max(0, M.exposure - dt * 0.5); M.disguise.position.set(0, 0, 0);
-      if (breath) breath.gain.value = d < 2.6 ? 0.35 : 0.12;
+      M.exposure = Math.max(0, M.exposure - dt * 0.4); u.twitch.value = 0;
+      if (breath) breath.gain.value = M.dist < 2.4 ? 0.3 : 0.1;
       if (seen) { M.unseen = 0; break; }
       M.unseen += dt;
-      if (d > 1.5) moveMimic(1.5, dt, 0.22);
-      else if (M.unseen > 2) { reveal('Something is RIGHT behind you!'); M.state = 'windup'; M.timer = 1.4; }
+      if (M.dist > 1.9) { M.dist -= 0.07 * speedK() * dt; placeMimic(); }
+      else if (M.unseen > 3) { reveal('Something is RIGHT behind you!'); M.state = 'windup'; M.timer = 1.6; tone(140, 1.2, 'sawtooth', 0.15, 60, panner); }
       break;
     case 'hunt':
-      M.coreMat.emissive.setHex(0xff4a00); M.coreMat.emissiveIntensity = 1.2;
-      if (breath) breath.gain.value = 0.6;
-      moveMimic(1.45, dt, beam ? 0.35 : 1.0);
-      if (d <= 1.55) { M.state = 'windup'; M.timer = seen ? 0.9 : 1.4; beep(140, 0.8, 'sawtooth', 0.12, 70); }
+      if (breath) breath.gain.value = 0.7;
+      M.dist = Math.max(1.05, M.dist - (lit ? 0.25 : 0.75) * speedK() * dt); placeMimic();
+      M.mesh.position.y += Math.sin(now / 90) * 0.01;
+      if (M.dist <= 1.1) { M.state = 'windup'; M.timer = (seen ? 0.95 : 1.5) / Math.sqrt(speedK()); tone(140, 0.9, 'sawtooth', 0.15, 60, panner); }
       break;
     case 'windup':
-      M.timer -= dt; M.coreMat.emissive.setHex(0xff1000); M.coreMat.emissiveIntensity = 2 + Math.abs(Math.sin(now / 40)) * 2.5;
-      M.form.scale.setScalar(1 + 0.12 * Math.max(0, Math.min(1, 1 - M.timer)));
-      if (M.timer <= 0) {
-        M.form.scale.setScalar(1);
-        hurt(34); M.state = 'recover'; M.timer = 1;
-      }
+      M.timer -= dt; M.mesh.scale.setScalar(1 + 0.15 * Math.max(0, 1 - M.timer));
+      if (M.timer <= 0) { M.mesh.scale.setScalar(1.5); setTimeout(() => M.mesh && M.mesh.scale.setScalar(1), 260); hurt(34); M.state = 'recover'; M.timer = 1.1; }
       break;
     case 'recover':
-      M.timer -= dt; { const p = polar(M.root); place(M.root, p.a, Math.min(2.4, p.d + 1.4 * dt)); M.root.lookAt(0, 0, 0); }
+      M.timer -= dt; M.dist = Math.min(2.4, M.dist + 1.2 * dt); placeMimic();
       if (M.timer <= 0) M.state = 'hunt';
       break;
     case 'stunned':
-      M.timer -= dt; M.coreMat.emissive.setHex(0xff8a20); M.coreMat.emissiveIntensity = 2.6 + Math.sin(now / 70) * 0.6;
-      M.form.rotation.z = Math.sin(now / 45) * 0.08;
-      if (M.timer <= 0) { M.form.rotation.z = 0; M.state = 'hunt'; }
+      M.timer -= dt; u.twitch.value = 0.6; M.mesh.rotation.z = Math.sin(now / 45) * 0.06;
+      if (M.timer <= 0) { M.mesh.rotation.z = 0; u.twitch.value = 0; M.state = 'hunt'; }
       break;
     case 'weak':
-      M.form.rotation.x = 0.5; M.coreMat.emissiveIntensity = Math.random() < 0.2 ? 0.2 : 0.8;
-      if (breath) breath.gain.value = 0.2;
-      if (beam) {
-        M.burn += dt; M.dark = 0; M.root.scale.setScalar(1 - 0.15 * M.burn / 2.2);
-        if (Math.random() < 0.3) hiss(0.05, 0.2);
-        if (M.burn >= 2.2) startDying('It burns away in your light.');
-      } else if ((M.dark += dt) > 8) {
-        M.hp = 1; M.burn = 0; M.root.scale.setScalar(1); M.form.rotation.x = 0; M.state = 'hunt';
-        say('It got back up. Finish it with your light next time.'); hiss(0.4, 0.8);
-      }
+      if (breath) breath.gain.value = 0.15;
+      M.mesh.rotation.z = 0.18; u.twitch.value = 0.3;
+      if (lit) {
+        M.burnT += dt; M.darkT = 0; u.burn.value = 0.25 * (M.burnT / 2);
+        if (Math.random() < dt * 6) noiseHit(0.08, 0.15, 3000);
+        if (M.burnT >= 2) { M.state = 'dying'; M.timer = 1.3; say('It burns away in your light.'); scream(); }
+      } else if ((M.darkT += dt) > 8) { M.hp = 1; M.burnT = 0; u.burn.value = 0; M.mesh.rotation.z = 0; M.state = 'hunt'; say('It got back up. Finish it with your light!'); scream(); }
       break;
     case 'dying':
-      M.timer -= dt; M.root.scale.setScalar(Math.max(0.001, M.timer / 1.6));
+      M.timer -= dt; u.burn.value = 0.25 + 0.8 * (1 - M.timer / 1.3);
       if (breath) breath.gain.value = 0;
-      if (M.timer <= 0) { M.state = 'dead'; M.root.visible = false; if (G.state === 'play') finish(true, false); }
+      if (M.timer <= 0) { M.state = 'dead'; scene.remove(M.mesh); roundCleared(); }
       break;
   }
-  // heartbeat speeds up as it gets close
-  const active = !['dead', 'dying', 'weak'].includes(M.state);
   hb -= dt;
-  if (active && G.t > 25 && d < 4 && hb <= 0) { beep(52, 0.16, 'sine', 0.45); setTimeout(() => beep(48, 0.14, 'sine', 0.3), 170); hb = 0.3 + d * 0.22; }
-  // red arrow toward it when it's hunting off-screen
+  const active = ['hunt', 'windup', 'recover', 'stunned'].includes(M.state) || (M.state === 'disguised' && M.dist < 2.4 && G.roundT > calm);
+  if (active && hb <= 0) { tone(52, 0.16, 'sine', 0.5); setTimeout(() => tone(48, 0.14, 'sine', 0.32), 170); hb = 0.25 + (M.dist - 1) * 0.35; }
   const arrow = $('arrow');
-  if (active && M.state !== 'disguised' && !seen) {
-    const rel = Math.atan2(Math.sin(polar(M.root).a - view.yaw), Math.cos(polar(M.root).a - view.yaw));
-    const left = rel > 0;
-    arrow.style.opacity = 0.9; arrow.style.top = (H / 2 - 20) + 'px';
-    arrow.style.left = left ? '18px' : 'auto'; arrow.style.right = left ? 'auto' : '18px';
-    arrow.style.transform = left ? 'scaleX(-1)' : 'none';
+  if (['hunt', 'windup', 'recover'].includes(M.state) && !seen) {
+    const s = toScreen(p), left = s.front ? s.x < W / 2 : s.x > W / 2;
+    arrow.style.opacity = 0.95; arrow.style.left = left ? '14px' : 'auto'; arrow.style.right = left ? 'auto' : '14px'; arrow.style.transform = left ? 'scaleX(-1)' : 'none';
   } else arrow.style.opacity = 0;
 }
-function hurt(n) {
-  G.hp = Math.max(0, G.hp - n); hurtA = 1; buzz(220); beep(90, 0.45, 'sawtooth', 0.35, 40);
-  say(G.hp > 0 ? 'It got you! Swing when its core turns red to block.' : '');
-  if (G.hp <= 0) finish(false);
+
+// ================= random scares =================
+function scareEvents(dt) {
+  G.nextEvent -= dt;
+  if (G.nextEvent > 0 || G.state !== 'play') return;
+  G.nextEvent = 7 + Math.random() * 9;
+  const r = Math.random();
+  if (M.state === 'disguised' && r < 0.4) { whisper(); if (Math.random() < 0.5) say(['Did you hear that?', 'Behind you.', 'It knows where you are.', 'Was that there before?'][Math.floor(Math.random() * 4)], 2.5); }
+  else if (r < 0.65) { glitch(120 + Math.random() * 200); noiseHit(0.15, 0.2, 2500); }
+  else if (r < 0.85) { tone(70, 1.5, 'sine', 0.2, 40); torch.flicker = 0.6; }
+  else { noiseHit(0.25, 0.5, 300, 'lowpass', panner); say('Footsteps...', 2); }
 }
 
-// ================= hand actions =================
-function updateHand(dt) {
-  G.swingCool -= dt;
-  const panS = toScreen3(pan.obj.position.clone().setY(0.05));
-  const grabR = Math.min(W, H) * 0.17;
-  if (hand.seen) {
-    if (!pan.held && pan.obj.visible && hand.fist && panS.front && d2(hand, panS) < grabR) {
-      pan.held = true; pan.obj.visible = false; beep(700, 0.08, 'square', 0.08); buzz(40);
-      say('You have the frying pan. Swing fast to hit.');
-    } else if (pan.held && !hand.fist && !hand.pinch) {
-      pan.held = false; pan.obj.visible = true; place(pan.obj, view.yaw, 0.9);
-      say('You dropped the pan.');
-    }
-    if (battery.obj && hand.pinch) {
-      const bS = toScreen3(battery.obj.position.clone().setY(0.04));
-      if (bS.front && d2(hand, bS) < grabR) {
-        scene.remove(battery.obj); battery.obj = null; torch.battery = Math.min(100, torch.battery + 55); torch.on = true;
-        say('Battery in. Your light is back.'); beep(1800, 0.06, 'square', 0.07);
-      }
-    }
-  }
-  // a swing: holding the pan and moving the hand fast while it's close and on screen
-  const speed = Math.hypot(hand.vx, hand.vy);
-  if (pan.held && hand.seen && speed > Math.min(W, H) * 2.2 && G.swingCool <= 0) {
-    G.swingCool = 0.45;
-    const c = mCenter();
-    if (M.root.visible && M.state !== 'dying' && onScreen(c) && polar(M.root).d < 2.3) { hitMimic(); beep(260, 0.5, 'triangle', 0.35, 180); }
-    else beep(180, 0.2, 'triangle', 0.06, 120);
-  }
-  $('handS').textContent = 'Hand: ' + (!hand.seen ? 'not seen' : hand.fist ? 'fist' : hand.pinch ? 'pinch' : 'open') + (pan.held ? ' · holding pan' : '');
+// ================= rounds =================
+function startRound() {
+  const options = things.filter(t => t !== M.thing);
+  makeMimic(options[Math.floor(Math.random() * options.length)] || things[0]);
+  G.roundT = 0;
+  say(['Midnight. One of your things is not what it seems.', 'It’s back. Something else in your room just changed.', 'Last one before sunrise. It’s faster now.'][G.round], 4.5);
 }
-$('flashBtn').addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  if (G.state !== 'play') return;
-  const now = performance.now() / 1000;
-  if (now < G.flashAt) return say('The flash is still charging.');
-  G.flashAt = now + 12; whiteA = 0.95; flashLight.intensity = 8; beep(2400, 0.12, 'square', 0.08, 600);
-  if (onScreen(mCenter())) {
-    if (M.state === 'disguised' && G.t >= 25) { reveal('The flash exposed it!'); stun(2.5); }
-    else if (['hunt', 'windup', 'recover'].includes(M.state)) { say('The flash blinded it!'); stun(2.5); }
-  }
-});
-
-// ================= drawing layers =================
-function drawDark() {
-  dctx.clearRect(0, 0, W, H);
-  const base = G.dawn >= 0 ? 0.88 * (1 - G.dawn) : 0.9;
-  dctx.fillStyle = `rgba(0,0,0,${base})`; dctx.fillRect(0, 0, W, H);
-  if (torch.on) {
-    const r = beamRadius() * (torch.battery < 20 && Math.random() < 0.08 ? 0.3 : 1);
-    dctx.globalCompositeOperation = 'destination-out';
-    const g = dctx.createRadialGradient(W / 2, H / 2, r * 0.15, W / 2, H / 2, r * 1.15);
-    g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(0.7, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    dctx.fillStyle = g; dctx.fillRect(0, 0, W, H);
-    dctx.globalCompositeOperation = 'source-over';
-    // warm tint inside the beam
-    const t = dctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, r);
-    t.addColorStop(0, 'rgba(255,200,120,.10)'); t.addColorStop(1, 'rgba(255,200,120,0)');
-    dctx.fillStyle = t; dctx.fillRect(0, 0, W, H);
-  }
+function roundCleared() {
+  G.round++;
+  if (G.round >= G.rounds) return finish(true);
+  say('It’s quiet... for now.', 4);
+  G.state = 'pause'; setTimeout(() => { if (G.state === 'pause') { G.state = 'play'; startRound(); } }, 7000);
 }
-function drawTop() {
-  tctx.clearRect(0, 0, W, H);
-  if (hand.seen && hand.pts) {
-    const p = hand.pts;
-    tctx.strokeStyle = hand.fist ? 'rgba(242,179,91,.55)' : 'rgba(255,255,255,.28)'; tctx.lineWidth = 2;
-    [[0,5],[5,9],[9,13],[13,17],[0,17],[5,8],[9,12],[13,16],[17,20],[0,4]].forEach(([a, b]) => { tctx.beginPath(); tctx.moveTo(p[a].x, p[a].y); tctx.lineTo(p[b].x, p[b].y); tctx.stroke(); });
-  }
-  if (pan.held && hand.seen) {
-    const r = Math.min(W, H) * 0.085, ang = Math.max(-1.3, Math.min(1.3, hand.vx / 2600));
-    tctx.save(); tctx.translate(hand.x, hand.y); tctx.rotate(ang);
-    tctx.fillStyle = '#3a2414'; tctx.fillRect(r * 0.75, -r * 0.12, r * 1.5, r * 0.24);
-    const g = tctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-    g.addColorStop(0, '#4a4a50'); g.addColorStop(0.6, '#222226'); g.addColorStop(1, '#111114');
-    tctx.fillStyle = g; tctx.beginPath(); tctx.ellipse(0, 0, r, r * 0.9, 0, 0, Math.PI * 2); tctx.fill();
-    tctx.strokeStyle = 'rgba(255,255,255,.12)'; tctx.lineWidth = 2; tctx.stroke();
-    tctx.restore();
-  }
-}
-
-// ================= flow =================
-function finish(won, dawnReached) {
-  if (G.state !== 'play') return;
+function finish(won) {
+  if (G.state === 'over') return;
   G.state = 'over';
-  if (dawnReached) { G.dawn = 0; startDying('Sunrise. The Mimic screams and melts away.'); }
   if (breath) breath.gain.value = 0;
+  if (won) G.dawn = 0;
   setTimeout(() => {
-    $('endT').textContent = won ? (dawnReached ? 'You survived until dawn' : 'The room is quiet') : 'It got you';
-    $('endB').textContent = won ? (dawnReached ? '6:00 AM. Sunlight burned it away.' : 'You destroyed the Mimic. For now.')
-                                : 'You lasted until ' + clock() + '. It knows your room now.';
+    $('endT').textContent = won ? 'You survived until dawn' : 'It got you';
+    $('endB').textContent = won ? '6:00 AM. Your room is just your room again. Probably.' : 'It was wearing your furniture. It knows your room now.';
     $('end').hidden = false;
-  }, won ? 2200 : 900);
+  }, won ? 2600 : 1100);
 }
 $('again').addEventListener('click', () => location.reload());
 
+// ================= buttons =================
+function press(id, fn) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); fn(true); });
+  const up = () => { b.classList.remove('on'); fn(false); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+}
+function doSwing() {
+  if (G.state !== 'play' || G.swingCool > 0) return;
+  G.swingCool = 0.4; G.swingAnim = 0.25;
+  if (M.mesh && !['dead', 'dying', 'weak', 'none'].includes(M.state) && onScreen(mPos(), 60) && M.dist < 2.2) { hitMimic(); tone(260, 0.5, 'triangle', 0.35, 180); }
+  else tone(180, 0.2, 'triangle', 0.08, 120);
+}
+press('bSwing', d => d && doSwing());
+press('bFlash', d => {
+  if (!d || G.state !== 'play') return;
+  const now = performance.now() / 1000;
+  if (now < G.flashAt) return say('The flash is still charging.', 1.5);
+  G.flashAt = now + 12; whiteA = 0.95; tone(2400, 0.12, 'square', 0.08, 600);
+  if (M.mesh && onScreen(mPos(), 40)) {
+    if (M.state === 'disguised' && G.roundT > 4) { reveal('The flash exposed it!'); stun(2.5); }
+    else if (['hunt', 'windup', 'recover'].includes(M.state)) { say('The flash blinded it!'); stun(2.5); }
+  }
+});
+press('bCharge', d => { G.holdCharge = d; });
+
+// ================= scan flow =================
+const sectors = new Array(24).fill(false);
+let scanStep = 0, boxStart = null;
+const scanUI = $('scanUI'), boxEl = $('boxDraw');
+function ringDraw() {
+  let h = '';
+  for (let i = 0; i < 24; i++) {
+    if (!sectors[i]) continue;
+    const a0 = i / 24 * Math.PI * 2 - Math.PI / 2, a1 = (i + 1) / 24 * Math.PI * 2 - Math.PI / 2 - 0.04;
+    h += `<path d="M${50 + 42 * Math.cos(a0)} ${50 + 42 * Math.sin(a0)} A42 42 0 0 1 ${50 + 42 * Math.cos(a1)} ${50 + 42 * Math.sin(a1)}" stroke="#f2b35b" stroke-width="8" fill="none"/>`;
+  }
+  $('ringSegs').innerHTML = h;
+  $('ringTxt').textContent = Math.round(sectors.filter(Boolean).length / 24 * 100) + '%';
+}
+function setScanStep(n) {
+  scanStep = n; const btn = $('scanBtn');
+  if (n === 1) {
+    $('scanTitle').textContent = 'Scan your room';
+    $('scanSub').textContent = view.gyro ? 'Stand in the middle. Turn slowly all the way around.' : 'No motion sensor found. Tap Next.';
+    $('ring').style.display = ''; btn.textContent = 'Next'; btn.disabled = view.gyro;
+    setTimeout(() => { if (scanStep === 1) btn.disabled = false; }, 9000);
+  } else if (n === 2) {
+    $('scanTitle').textContent = 'Draw a box around your furniture';
+    $('scanSub').textContent = 'Drag your finger around 3 things: a couch, chair, door, closet, lamp. Bigger things are scarier.';
+    $('ring').style.display = 'none'; btn.textContent = 'Start the night'; btn.disabled = true;
+    scanUI.style.pointerEvents = 'auto';
+  }
+}
+$('scanBtn').addEventListener('click', () => {
+  if (scanStep === 1) setScanStep(2);
+  else if (scanStep === 2 && things.length >= 2) {
+    scanUI.classList.remove('on'); scanUI.style.pointerEvents = 'none'; scanStep = 3;
+    ['status', 'bSwing', 'bFlash', 'bCharge'].forEach(id => $(id).hidden = false);
+    G.state = 'play'; startRound();
+  }
+});
+scanUI.addEventListener('pointerdown', e => {
+  if (scanStep !== 2 || e.target.closest('button')) return;
+  boxStart = {x: e.clientX, y: e.clientY, id: e.pointerId}; scanUI.setPointerCapture(e.pointerId);
+  Object.assign(boxEl.style, {display: 'block', left: e.clientX + 'px', top: e.clientY + 'px', width: '0px', height: '0px'});
+});
+scanUI.addEventListener('pointermove', e => {
+  if (!boxStart || e.pointerId !== boxStart.id) return;
+  Object.assign(boxEl.style, {left: Math.min(boxStart.x, e.clientX) + 'px', top: Math.min(boxStart.y, e.clientY) + 'px', width: Math.abs(e.clientX - boxStart.x) + 'px', height: Math.abs(e.clientY - boxStart.y) + 'px'});
+});
+scanUI.addEventListener('pointerup', e => {
+  if (!boxStart || e.pointerId !== boxStart.id) return;
+  const x0 = Math.min(boxStart.x, e.clientX), y0 = Math.min(boxStart.y, e.clientY), x1 = Math.max(boxStart.x, e.clientX), y1 = Math.max(boxStart.y, e.clientY);
+  boxStart = null; boxEl.style.display = 'none';
+  if (x1 - x0 < 50 || y1 - y0 < 50) { $('scanSub').textContent = 'Draw a bigger box. Drag around the whole thing.'; return; }
+  if (things.length >= 5) return;
+  captureBox(x0, y0, x1, y1); tone(1500, 0.08, 'square', 0.06); whiteA = 0.25;
+  const n = things.length;
+  $('scanSub').textContent = n < 3 ? `Got it (${n} of 3). Turn and find another one.` : `Got ${n}. Add more if you want, or start the night.`;
+  $('scanBtn').disabled = n < 2;
+});
+
+// ================= drawing =================
+function drawDark() {
+  dctx.clearRect(0, 0, W, H);
+  const scanning = scanUI.classList.contains('on');
+  const base = scanning ? 0.2 : (G.dawn >= 0 ? 0.88 * (1 - G.dawn) : 0.91);
+  dctx.fillStyle = `rgba(0,0,0,${base})`; dctx.fillRect(0, 0, W, H);
+  if (!scanning && torch.on && G.dawn < 0) {
+    let r = beamR() * (0.9 + torch.battery / 1000);
+    if ((torch.battery < 20 && Math.random() < 0.08) || (torch.flicker > 0 && Math.random() < 0.5)) r *= 0.25;
+    dctx.globalCompositeOperation = 'destination-out';
+    const g = dctx.createRadialGradient(W / 2, H / 2, r * 0.1, W / 2, H / 2, r * 1.15);
+    g.addColorStop(0, 'rgba(0,0,0,.97)'); g.addColorStop(0.65, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'source-over';
+    const t = dctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, r);
+    t.addColorStop(0, 'rgba(255,205,130,.10)'); t.addColorStop(1, 'rgba(255,205,130,0)');
+    dctx.fillStyle = t; dctx.fillRect(0, 0, W, H);
+  }
+}
+function drawPan(x, y, ang) {
+  const r = Math.min(W, H) * 0.09;
+  tctx.save(); tctx.translate(x, y); tctx.rotate(ang);
+  tctx.fillStyle = '#2e1c10'; tctx.fillRect(r * 0.75, -r * 0.12, r * 1.6, r * 0.24);
+  const g = tctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, '#55555c'); g.addColorStop(0.55, '#1f1f23'); g.addColorStop(1, '#0d0d10');
+  tctx.fillStyle = g; tctx.beginPath(); tctx.ellipse(0, 0, r, r * 0.9, 0, 0, Math.PI * 2); tctx.fill();
+  tctx.strokeStyle = 'rgba(255,230,200,.18)'; tctx.lineWidth = 2; tctx.stroke();
+  tctx.restore();
+}
+function drawTop(dt) {
+  tctx.clearRect(0, 0, W, H);
+  if (G.state !== 'play' && G.state !== 'pause') return;
+  G.swingAnim = Math.max(0, G.swingAnim - dt);
+  const swingA = G.swingAnim > 0 ? Math.sin((1 - G.swingAnim / 0.25) * Math.PI) : 0;
+  if (hand.seen) drawPan(hand.x, hand.y, Math.max(-1.3, Math.min(1.3, hand.vx / 2400)) - swingA * 1.2);
+  else drawPan(W - 150 - swingA * 120, H - 60 - swingA * 80, -0.5 - swingA * 1.3);
+}
+
+// ================= start =================
 async function loadHands() {
   const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const opts = d => ({baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: d},
-                      runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
+                      runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.45, minTrackingConfidence: 0.45});
   try { return await HandLandmarker.createFromOptions(files, opts("GPU")); } catch (e) { return await HandLandmarker.createFromOptions(files, opts("CPU")); }
 }
 $('go').addEventListener('click', async () => {
@@ -546,25 +582,27 @@ $('go').addEventListener('click', async () => {
   startAudio();
   try {
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      const r = await DeviceOrientationEvent.requestPermission(); if (r === 'granted') addEventListener('deviceorientation', onOrient);
+      if (await DeviceOrientationEvent.requestPermission() === 'granted') addEventListener('deviceorientation', onOrient);
     } else addEventListener('deviceorientation', onOrient);
-  } catch (e) { /* motion not allowed: drag to look instead */ }
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+      if (await DeviceMotionEvent.requestPermission() === 'granted') addEventListener('devicemotion', onMotion);
+    } else addEventListener('devicemotion', onMotion);
+  } catch (e) { /* no motion: drag to look, hold to recharge */ }
   go.textContent = 'Starting camera…';
   try {
     const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
-    video.srcObject = stream; await video.play();
+    video.srcObject = stream; await video.play(); resize();
   } catch (e) {
     return fail(location.protocol !== 'https:' && location.hostname !== 'localhost'
       ? 'The camera only works when this page is opened from an https:// web address.'
       : 'Camera blocked. In Safari, tap "aA" in the address bar, then Website Settings, and allow Camera.');
   }
   go.textContent = 'Downloading hand tracking…';
-  try { hands = await loadHands(); } catch (e) { return fail('Could not download hand tracking. Check your internet connection and try again.'); }
-  $('start').hidden = true; G.state = 'play'; setupNight();
-  say('Your room. Midnight. Something in here is not what it seems.');
-  setTimeout(() => G.state === 'play' && say(view.gyro ? 'Find the glowing frying pan on the floor in front of you.' : 'Drag the screen to look around. Find the frying pan.'), 4500);
-  setTimeout(() => G.state === 'play' && say('Turn around slowly. Look at everything.'), 12000);
-  setTimeout(() => G.state === 'play' && say('Was that chair there before?'), 26000);
+  try { hands = await loadHands(); } catch (e) { hands = null; }
+  $('start').hidden = true; G.state = 'scan';
+  scanUI.classList.add('on');
+  await new Promise(r => setTimeout(r, 600));
+  setScanStep(1);
   requestAnimationFrame(loop);
 });
 
@@ -572,29 +610,33 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   applyOrientation();
-  if (G.state === 'play') {
-    G.t += dt;
-    if (G.t >= NIGHT) finish(true, true);
-    if (torch.on) { torch.battery -= 0.55 * dt; if (torch.battery <= 0) { torch.battery = 0; torch.on = false; say('Your light died. Find a battery.'); } }
-    if (torch.battery < 35 && !battery.obj) spawnBattery();
-    if (video.readyState >= 2 && hands) readHand(now);
-    updateHand(dt);
+  if (G.state === 'scan' && scanStep === 1 && view.gyro) {
+    const i = Math.floor(((view.yaw / (Math.PI * 2)) % 1 + 1) % 1 * 24) % 24;
+    if (!sectors[i]) { sectors[i] = true; tone(900 + i * 20, 0.04, 'sine', 0.04); ringDraw(); }
+    if (sectors.filter(Boolean).length >= 20) $('scanBtn').disabled = false;
   }
-  if (G.state === 'play' || M.state === 'dying') updateMimic(dt, now);
-  updateAudio();
-  torchLight.intensity = torch.on ? (torch.battery < 20 && Math.random() < 0.08 ? 0.3 : 1.9) : 0;
-  flashLight.intensity = Math.max(0, flashLight.intensity - dt * 50);
-  pan.glow.intensity = 0.45 + Math.sin(now / 300) * 0.2;
+  if (G.state === 'play' || G.state === 'pause') {
+    G.t += dt; G.roundT += dt; G.swingCool -= dt; torch.flicker = Math.max(0, torch.flicker - dt);
+    if (torch.on) { torch.battery -= 0.9 * dt; if (torch.battery <= 0) { torch.battery = 0; torch.on = false; say('Your light died! SHAKE your phone to recharge it.'); } }
+    const charge = Math.min(40, shakeE) * 0.9 + (G.holdCharge ? 36 * dt : 0);
+    shakeE = 0;
+    if (charge > 1) { torch.battery = Math.min(100, torch.battery + charge * 0.12); if (torch.battery > 5) torch.on = true; }
+    if (hands && video.readyState >= 2) readHand(now);
+    if (hand.seen && Math.hypot(hand.vx, hand.vy) > Math.min(W, H) * 1.3) doSwing();
+    $('handS').textContent = hands ? ('Hand: ' + (hand.seen ? 'seen' : 'not seen')) : 'Hand tracking off: use Swing';
+    scareEvents(dt);
+    updateMimic(dt, now);
+  }
+  if (M.mat) M.mat.uniforms.dawn.value = Math.max(0, G.dawn);
   if (G.dawn >= 0) G.dawn = Math.min(1, G.dawn + dt / 3);
-
+  updateListener();
   drawDark();
   renderer.render(scene, camera);
-  drawTop();
-
+  drawTop(dt);
   $('clock').textContent = clock();
   $('fL').style.width = torch.battery + '%'; $('fH').style.width = G.hp + '%';
   const fc = Math.min(1, 1 - (G.flashAt - now / 1000) / 12);
-  $('flashBtn').textContent = fc >= 1 ? 'Flash' : Math.round(fc * 100) + '%';
+  $('bFlash').textContent = fc >= 1 ? 'Flash' : Math.round(fc * 100) + '%';
   if (msgT > 0 && (msgT -= dt) < 1) $('msg').style.opacity = Math.max(0, msgT);
   hurtA = Math.max(0, hurtA - dt * 0.9); whiteA = Math.max(0, whiteA - dt * 3);
   $('hurt').style.opacity = hurtA; $('white').style.opacity = whiteA;
