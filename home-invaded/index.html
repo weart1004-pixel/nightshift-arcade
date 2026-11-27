@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Home Invaded: Hand Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3e9dc;--dim:#a79f93;--amber:#f2b35b;--core:#ff7a1a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font:15px/1.4 system-ui,-apple-system,sans-serif}
+video,canvas{position:fixed;inset:0;width:100%;height:100%}
+video{object-fit:cover;filter:brightness(.55) contrast(1.1) saturate(.6)}
+video.mirror,canvas.mirror{transform:scaleX(-1)}
+#ui{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#status{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));background:rgba(0,0,0,.55);padding:8px 12px;border-radius:10px;font-size:13px;color:var(--dim);display:grid;gap:2px}
+#status b{color:var(--ink);font-weight:600}
+#msg{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(56vw,560px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(16px,2.5vmin + 6px,22px);text-shadow:0 1px 3px #000,0 0 10px #000}
+#flip{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);color:var(--ink);font:600 14px system-ui,sans-serif}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(170,0,0,.85))}
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.9);text-align:center;z-index:5}
+.screen[hidden]{display:none}
+h1{font-family:"Special Elite","Courier New",monospace;font-weight:400;font-size:clamp(32px,6vmin + 12px,54px);margin:0 0 8px;line-height:1.05}
+.screen p{margin:6px auto;max-width:560px;color:var(--dim)}
+ol{max-width:520px;margin:12px auto;text-align:left;color:var(--dim);padding-left:22px}
+ol b{color:var(--ink)}
+.go{margin-top:14px;min-height:52px;padding:0 32px;border-radius:26px;border:1px solid var(--amber);background:rgba(242,179,91,.18);color:var(--ink);font:600 17px system-ui,sans-serif}
+.go:focus-visible,#flip:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+#err{color:#ff8a7a!important}
+@media(max-width:600px){#msg{width:88vw;top:110px}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+<div id="ui">
+  <div id="status"><span>Hand: <b id="sHand">looking…</b></span><span>Grip: <b id="sGrip">–</b></span><span>Hits: <b id="sHits">0</b> · Health <b id="sHp">100</b></span></div>
+  <div id="msg"></div>
+</div>
+<button id="flip">Switch camera</button>
+<div id="hurt"></div>
+
+<div class="screen" id="start">
+  <div>
+    <h1>Hand Test</h1>
+    <p style="color:var(--amber)">Grab the frying pan with your real hand.</p>
+    <ol>
+      <li><b>Hold your phone in one hand.</b> Put your other hand in front of the camera, about an arm's length away.</li>
+      <li><b>Make a fist on the glowing pan</b> to pick it up. Open your hand to drop it.</li>
+      <li><b>Swing your hand fast</b> through the Mimic to hit it. 3 hits and it melts.</li>
+      <li>Works best in a <b>lit room</b>. Tap <b>Switch camera</b> to use the front camera and test with the phone propped up.</li>
+    </ol>
+    <button class="go" id="go">Start (allow camera)</button>
+    <p id="err"></p>
+  </div>
+</div>
+
+<script type="module">
+import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+{
+const $ = id => document.getElementById(id);
+const video = $('cam'), cv = $('cv'), ctx = cv.getContext('2d');
+let hands = null, stream = null, facing = 'environment', running = false;
+
+// ---------- camera + hand model ----------
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+  video.srcObject = stream;
+  await video.play();
+  const mirror = facing === 'user';
+  video.classList.toggle('mirror', mirror); cv.classList.toggle('mirror', mirror);
+}
+async function loadHands() {
+  const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opts = d => ({baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: d},
+                      runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
+  try { return await HandLandmarker.createFromOptions(files, opts("GPU")); }
+  catch (e) { return await HandLandmarker.createFromOptions(files, opts("CPU")); }
+}
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; $('go').textContent = 'Loading hand tracking…'; $('err').textContent = '';
+  const fail = text => { $('go').disabled = false; $('go').textContent = 'Try again'; $('err').textContent = text; };
+  startAudio();
+  try { await startCamera(); }
+  catch (e) {
+    return fail(location.protocol !== 'https:' && location.hostname !== 'localhost'
+      ? 'The camera only works when this page is opened from an https:// web address.'
+      : 'Camera blocked. In Safari, tap "aA" in the address bar, then Website Settings, and allow Camera.');
+  }
+  $('go').textContent = 'Downloading hand tracking…';
+  try { hands = await loadHands(); }
+  catch (e) { return fail('Could not download hand tracking. Check your internet connection and try again.'); }
+  $('start').hidden = true; running = true;
+  say('Find the glowing frying pan. Make a fist on it.');
+  requestAnimationFrame(loop);
+});
+$('flip').addEventListener('click', async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await startCamera(); } catch (e) { say('That camera is not available.'); } });
+
+// ---------- sound ----------
+let ac = null;
+function startAudio() { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function beep(f, d, type = 'sine', v = 0.2, f2) {
+  if (!ac) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+}
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+// ---------- game state ----------
+let W = 0, H = 0, msgT = 0, hurtA = 0;
+const pan = {x: 0, y: 0, held: false, angle: -0.3, onFloor: true};
+const hand = {seen: false, x: 0, y: 0, fist: false, vx: 0, vy: 0, lastX: 0, lastY: 0, lastT: 0, pts: null};
+const mimic = {on: false, x: 0, y: 0, size: 0, stun: 0, hp: 3, hitCool: 0, dying: 0};
+let hits = 0, hp = 100;
+function say(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 3.5; }
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (pan.onFloor) { pan.x = W * 0.5; pan.y = H * 0.74; }
+}
+addEventListener('resize', resize); resize();
+
+// Map a landmark (0..1 of the video frame) to screen pixels, matching object-fit: cover.
+function toScreen(p) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
+  return {x: (p.x * vw - vw / 2) * s + W / 2, y: (p.y * vh - vh / 2) * s + H / 2};
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function readHand(now) {
+  const res = hands.detectForVideo(video, now);
+  const lm = res && res.landmarks && res.landmarks[0];
+  if (!lm) { hand.seen = false; return; }
+  const pts = lm.map(toScreen);
+  hand.pts = pts;
+  // Palm centre = average of wrist and the four knuckles.
+  const ids = [0, 5, 9, 13, 17];
+  const cx = ids.reduce((s, i) => s + pts[i].x, 0) / 5, cy = ids.reduce((s, i) => s + pts[i].y, 0) / 5;
+  const dt = Math.max(1, now - hand.lastT) / 1000;
+  hand.vx = hand.vx * 0.5 + ((cx - hand.lastX) / dt) * 0.5; hand.vy = hand.vy * 0.5 + ((cy - hand.lastY) / dt) * 0.5;
+  hand.lastX = hand.x = cx; hand.lastY = hand.y = cy; hand.lastT = now; hand.seen = true;
+  // Fist: fingertips close to the wrist compared with palm size. Two thresholds so it doesn't flicker.
+  const palm = dist(pts[0], pts[9]) || 1;
+  const reach = [8, 12, 16, 20].reduce((s, i) => s + dist(pts[i], pts[0]), 0) / 4 / palm;
+  if (hand.fist && reach > 1.55) hand.fist = false;
+  else if (!hand.fist && reach < 1.25) hand.fist = true;
+}
+
+function spawnMimic() {
+  mimic.on = true; mimic.hp = 3; mimic.stun = 0; mimic.dying = 0;
+  mimic.x = W * (0.25 + Math.random() * 0.5); mimic.y = H * (0.35 + Math.random() * 0.15); mimic.size = Math.min(W, H) * 0.12;
+  say('Something unfolds from the dark. SWING at it!'); beep(160, 0.9, 'sawtooth', 0.15, 60);
+}
+
+function update(dt, now) {
+  // grab / drop
+  if (hand.seen) {
+    const near = dist(hand, pan) < Math.min(W, H) * 0.16;
+    if (!pan.held && hand.fist && near) {
+      pan.held = true; pan.onFloor = false; beep(700, 0.08, 'square', 0.08); buzz(40);
+      say('Got it! Now swing your hand fast.');
+      if (!mimic.on) setTimeout(spawnMimic, 1800);
+    } else if (pan.held && !hand.fist) {
+      pan.held = false; say('You dropped it. Make a fist on it to pick it up again.');
+    }
+  }
+  if (pan.held && hand.seen) {
+    pan.x += (hand.x - pan.x) * Math.min(1, dt * 25); pan.y += (hand.y - pan.y) * Math.min(1, dt * 25);
+    pan.angle = Math.max(-1.4, Math.min(1.4, hand.vx / 2500));
+  } else if (!pan.held && !pan.onFloor) {
+    pan.y = Math.min(H * 0.8, pan.y + 600 * dt); // falls back to the floor
+    if (pan.y >= H * 0.8) pan.onFloor = true;
+  }
+
+  // the Mimic approaches (grows) until it reaches you
+  if (mimic.on) {
+    mimic.hitCool -= dt;
+    if (mimic.dying > 0) {
+      mimic.dying -= dt; if (mimic.dying <= 0) { mimic.on = false; say('It melted away. Keep holding the pan. Another one is coming…'); setTimeout(() => !mimic.on && pan.held && spawnMimic(), 3000); }
+    } else if (mimic.stun > 0) mimic.stun -= dt;
+    else {
+      mimic.size += Math.min(W, H) * 0.045 * dt;
+      mimic.x += Math.sin(now / 700) * 20 * dt;
+      if (mimic.size > Math.min(W, H) * 0.5) {
+        hp = Math.max(0, hp - 34); hurtA = 0.9; buzz(220); beep(90, 0.4, 'sawtooth', 0.3, 40);
+        mimic.size = Math.min(W, H) * 0.14;
+        say(hp > 0 ? 'It got you! Swing faster.' : 'It got you. Tap the screen to try again.');
+        if (hp <= 0) { running = false; addEventListener('pointerdown', () => location.reload(), {once: true}); }
+      }
+    }
+    // swing hit: holding the pan, moving fast, pan inside the Mimic
+    const speed = Math.hypot(hand.vx, hand.vy), fast = speed > Math.min(W, H) * 2.2;
+    if (pan.held && fast && mimic.hitCool <= 0 && mimic.dying <= 0 && dist(pan, mimic) < mimic.size * 1.1) {
+      mimic.hitCool = 0.45; mimic.hp--; hits++; mimic.stun = 0.9; mimic.size *= 0.82;
+      beep(260, 0.5, 'triangle', 0.35, 180); buzz(60);
+      if (mimic.hp <= 0) { mimic.dying = 1.2; say('BONG! It melts!'); beep(500, 1, 'sine', 0.2, 60); }
+      else say('BONG! ' + mimic.hp + ' more.');
+    }
+  }
+
+  $('sHand').textContent = hand.seen ? 'found' : 'not found';
+  $('sGrip').textContent = !hand.seen ? '–' : hand.fist ? 'fist' : 'open';
+  $('sHits').textContent = hits; $('sHp').textContent = hp;
+  if (msgT > 0 && (msgT -= dt) < 1) $('msg').style.opacity = Math.max(0, msgT);
+  hurtA = Math.max(0, hurtA - dt); $('hurt').style.opacity = hurtA;
+}
+
+// ---------- drawing ----------
+function drawPan() {
+  const r = Math.min(W, H) * 0.075;
+  ctx.save(); ctx.translate(pan.x, pan.y); ctx.rotate(pan.angle);
+  if (!pan.held) { ctx.shadowColor = 'rgba(255,190,90,.9)'; ctx.shadowBlur = 18 + Math.sin(performance.now() / 250) * 8; }
+  ctx.fillStyle = '#3a2414'; ctx.fillRect(r * 0.8, -r * 0.14, r * 1.5, r * 0.28);
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.92, 0, 0, Math.PI * 2); ctx.fillStyle = '#26262a'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.ellipse(-r * 0.15, -r * 0.15, r * 0.6, r * 0.5, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
+  ctx.restore();
+}
+function drawMimic(now) {
+  const s = mimic.size, a = mimic.dying > 0 ? mimic.dying / 1.2 : 1;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(mimic.x + (mimic.stun > 0 ? Math.sin(now / 30) * 6 : 0), mimic.y);
+  ctx.strokeStyle = '#8c8780'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, s * 0.07);
+  for (let i = 0; i < 4; i++) {
+    const side = i % 2 ? 1 : -1, up = i < 2 ? -1 : 1, wob = Math.sin(now / 200 + i) * s * 0.1;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(side * s * 0.9, up * s * 0.6 + wob, side * s * 1.4, up * s * 0.9 + wob); ctx.stroke();
+  }
+  ctx.fillStyle = '#2b2a2e'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  const pulse = mimic.stun > 0 ? 1 : 0.6 + 0.4 * Math.sin(now / 120);
+  ctx.shadowColor = '#ff6a00'; ctx.shadowBlur = s * 0.4 * pulse;
+  ctx.fillStyle = mimic.size > Math.min(W, H) * 0.4 ? '#ff2a10' : '#ff7a1a';
+  ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = '#ff2020'; ctx.fillStyle = '#ff3a3a'; ctx.shadowBlur = s * 0.2;
+  [-1, 1].forEach(k => { ctx.beginPath(); ctx.arc(k * s * 0.17, -s * 0.38, s * 0.06, 0, Math.PI * 2); ctx.fill(); });
+  ctx.restore();
+}
+function drawHand() {
+  if (!hand.seen || !hand.pts) return;
+  const p = hand.pts, bones = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+  ctx.strokeStyle = hand.fist ? 'rgba(242,179,91,.8)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
+  bones.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); ctx.stroke(); });
+  ctx.fillStyle = hand.fist ? '#f2b35b' : '#ffffff';
+  ctx.beginPath(); ctx.arc(hand.x, hand.y, 9, 0, Math.PI * 2); ctx.fill();
+}
+
+let last = performance.now();
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (video.readyState >= 2) readHand(now);
+  update(dt, now);
+  ctx.clearRect(0, 0, W, H);
+  // a vignette so the room looks like night
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (mimic.on) drawMimic(now);
+  drawPan();
+  drawHand();
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
