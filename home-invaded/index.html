@@ -3,103 +3,290 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Home Invaded: Hand Test</title>
+<title>Home Invaded</title>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f3e9dc;--dim:#a79f93;--amber:#f2b35b;--core:#ff7a1a}
+:root{--ink:#f3e9dc;--dim:#a79f93;--amber:#f2b35b}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font:15px/1.4 system-ui,-apple-system,sans-serif}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:15px/1.4 system-ui,-apple-system,sans-serif}
 video,canvas{position:fixed;inset:0;width:100%;height:100%}
-video{object-fit:cover;filter:brightness(.55) contrast(1.1) saturate(.6)}
-video.mirror,canvas.mirror{transform:scaleX(-1)}
-#ui{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-#status{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));background:rgba(0,0,0,.55);padding:8px 12px;border-radius:10px;font-size:13px;color:var(--dim);display:grid;gap:2px}
-#status b{color:var(--ink);font-weight:600}
-#msg{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(56vw,560px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(16px,2.5vmin + 6px,22px);text-shadow:0 1px 3px #000,0 0 10px #000}
-#flip{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);color:var(--ink);font:600 14px system-ui,sans-serif}
-#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(170,0,0,.85))}
-.screen{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.9);text-align:center;z-index:5}
+video{object-fit:cover;filter:saturate(.55) contrast(1.15) brightness(.95)}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:g .4s steps(4) infinite}
+@keyframes g{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+#hud{position:fixed;inset:0;pointer-events:none}
+#status{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;display:grid;gap:5px}
+#clock{font-family:"Special Elite","Courier New",monospace;font-size:15px}
+.bar{display:grid;grid-template-columns:48px 96px;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.bar i{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar b{display:block;height:100%;width:100%}
+#handS{font-size:12px;color:var(--dim)}
+#msg{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(52vw,560px);text-align:center;font-family:"Special Elite","Courier New",monospace;font-size:clamp(16px,2.4vmin + 7px,22px);text-shadow:0 1px 3px #000,0 0 12px #000;transition:opacity .4s}
+#arrow{position:absolute;font-size:34px;color:#ff5a3a;text-shadow:0 0 12px #000;opacity:0;transition:opacity .3s}
+#flashBtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:var(--ink);font:600 14px system-ui,sans-serif;pointer-events:auto}
+#flashBtn:active{background:rgba(242,179,91,.35)}
+#hurt,#white{position:fixed;inset:0;pointer-events:none;opacity:0}
+#hurt{background:radial-gradient(ellipse at center,transparent 30%,rgba(170,0,0,.9))}
+#white{background:#fff}
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.92);text-align:center;z-index:5;overflow:auto}
 .screen[hidden]{display:none}
-h1{font-family:"Special Elite","Courier New",monospace;font-weight:400;font-size:clamp(32px,6vmin + 12px,54px);margin:0 0 8px;line-height:1.05}
-.screen p{margin:6px auto;max-width:560px;color:var(--dim)}
-ol{max-width:520px;margin:12px auto;text-align:left;color:var(--dim);padding-left:22px}
+h1{font-family:"Special Elite","Courier New",monospace;font-weight:400;font-size:clamp(34px,6vmin + 14px,58px);margin:0 0 6px;line-height:1.05}
+.screen p{margin:6px auto;max-width:580px;color:var(--dim)}
+.tag{color:var(--amber)!important;font-family:"Special Elite","Courier New",monospace;font-size:17px}
+ol{max-width:540px;margin:12px auto;text-align:left;color:var(--dim);padding-left:22px}
 ol b{color:var(--ink)}
-.go{margin-top:14px;min-height:52px;padding:0 32px;border-radius:26px;border:1px solid var(--amber);background:rgba(242,179,91,.18);color:var(--ink);font:600 17px system-ui,sans-serif}
-.go:focus-visible,#flip:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.go{margin-top:12px;min-height:52px;padding:0 32px;border-radius:26px;border:1px solid var(--amber);background:rgba(242,179,91,.18);color:var(--ink);font:600 17px system-ui,sans-serif}
+.go:focus-visible,#flashBtn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 #err{color:#ff8a7a!important}
-@media(max-width:600px){#msg{width:88vw;top:110px}}
+@media(max-width:600px){#msg{width:88vw;top:120px}}
+@media(prefers-reduced-motion:reduce){#grain{animation:none}}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
-<canvas id="cv"></canvas>
-<div id="ui">
-  <div id="status"><span>Hand: <b id="sHand">looking…</b></span><span>Grip: <b id="sGrip">–</b></span><span>Hits: <b id="sHits">0</b> · Health <b id="sHp">100</b></span></div>
+<canvas id="dark"></canvas>
+<canvas id="three"></canvas>
+<canvas id="top"></canvas>
+<div id="grain"></div>
+<div id="hud">
+  <div id="status">
+    <div id="clock">12:00 AM</div>
+    <div class="bar">Light<i><b id="fL" style="background:#f2d08a"></b></i></div>
+    <div class="bar">Health<i><b id="fH" style="background:#8fcf8a"></b></i></div>
+    <div id="handS">Hand: –</div>
+  </div>
   <div id="msg"></div>
+  <div id="arrow">&#10148;</div>
 </div>
-<button id="flip">Switch camera</button>
-<div id="hurt"></div>
+<button id="flashBtn">Flash</button>
+<div id="hurt"></div><div id="white"></div>
 
 <div class="screen" id="start">
   <div>
-    <h1>Hand Test</h1>
-    <p style="color:var(--amber)">Grab the frying pan with your real hand.</p>
+    <h1>Home Invaded</h1>
+    <p class="tag">Your room. Tonight. Something is in it.</p>
     <ol>
-      <li><b>Hold your phone in one hand.</b> Put your other hand in front of the camera, about an arm's length away.</li>
-      <li><b>Make a fist on the glowing pan</b> to pick it up. Open your hand to drop it.</li>
-      <li><b>Swing your hand fast</b> through the Mimic to hit it. 3 hits and it melts.</li>
-      <li>Works best in a <b>lit room</b>. Tap <b>Switch camera</b> to use the front camera and test with the phone propped up.</li>
+      <li><b>Turn off the lights</b> (or dim them), put on <b>headphones</b>, and stand in the middle of the room.</li>
+      <li>Your phone is your <b>flashlight</b>. Turn around to look. It's somewhere in your room.</li>
+      <li><b>Make a fist</b> on the glowing frying pan to pick it up. <b>Swing your hand fast</b> to hit.</li>
+      <li>Its core turns <b>red</b> right before it lunges. <b>Swing then</b> to block it.</li>
+      <li>When it collapses, <b>keep your light on it</b> to burn it away. <b>Pinch</b> batteries to recharge.</li>
     </ol>
-    <button class="go" id="go">Start (allow camera)</button>
+    <p>Stay where you are and turn in place. Don't walk around in the dark.</p>
+    <button class="go" id="go">Start (allow camera and motion)</button>
     <p id="err"></p>
   </div>
 </div>
+<div class="screen" id="end" hidden>
+  <div>
+    <h1 id="endT"></h1>
+    <p id="endB" class="tag"></p>
+    <button class="go" id="again">Play again</button>
+  </div>
+</div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
 import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 {
+const THREE = window.THREE;
 const $ = id => document.getElementById(id);
-const video = $('cam'), cv = $('cv'), ctx = cv.getContext('2d');
-let hands = null, stream = null, facing = 'environment', running = false;
+const NIGHT = 300;
+const video = $('cam'), dark = $('dark'), dctx = dark.getContext('2d'), top = $('top'), tctx = top.getContext('2d');
+let W = 0, H = 0, DPR = 1;
 
-// ---------- camera + hand model ----------
-async function startCamera() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
-  video.srcObject = stream;
-  await video.play();
-  const mirror = facing === 'user';
-  video.classList.toggle('mirror', mirror); cv.classList.toggle('mirror', mirror);
+// ================= 3D scene laid over your real room =================
+const renderer = new THREE.WebGLRenderer({canvas: $('three'), alpha: true, antialias: true});
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 40);
+camera.position.set(0, 1.4, 0);
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0x2a3040, 0x0a0806, 0.25));
+
+// Your flashlight: a spotlight from the phone.
+const BEAM = 0.36;
+const torchLight = new THREE.SpotLight(0xfff1d6, 1.9, 12, BEAM, 0.6, 1.4);
+torchLight.castShadow = true; torchLight.shadow.mapSize.set(512, 512); torchLight.shadow.camera.near = 0.1; torchLight.shadow.bias = -0.0005;
+torchLight.position.set(0, -0.05, 0); torchLight.target.position.set(0, -0.05, -1);
+camera.add(torchLight); camera.add(torchLight.target);
+const flashLight = new THREE.PointLight(0xffffff, 0, 10, 1.5); camera.add(flashLight);
+
+// An invisible floor that only shows shadows, so 3D things sit on your real floor.
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({opacity: 0.55}));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const std = (c, r = 0.85, m = 0, e = 0) => new THREE.MeshStandardMaterial({color: c, roughness: r, metalness: m, emissive: e});
+const place = (obj, angle, d) => obj.position.set(-Math.sin(angle) * d, 0, -Math.cos(angle) * d);
+const polar = obj => ({a: Math.atan2(-obj.position.x, -obj.position.z), d: Math.hypot(obj.position.x, obj.position.z)});
+function shadowAll(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); }
+
+// --- an armchair (the disguise), rounded so it reads as furniture ---
+function rounded(w, h, d, r, mat) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const g = new THREE.ExtrudeGeometry(s, {depth: d - r, bevelEnabled: true, bevelSize: r * 0.6, bevelThickness: r * 0.5, bevelSegments: 3, curveSegments: 6});
+  g.translate(0, 0, -(d - r) / 2);
+  return new THREE.Mesh(g, mat);
 }
-async function loadHands() {
-  const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  const opts = d => ({baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: d},
-                      runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-  try { return await HandLandmarker.createFromOptions(files, opts("GPU")); }
-  catch (e) { return await HandLandmarker.createFromOptions(files, opts("CPU")); }
+const fabric = std(0x3a302b, 0.95), legMat = std(0x2a1a10, 0.6);
+function armchair() {
+  const g = new THREE.Group(), parts = [];
+  const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); parts.push(m); return m; };
+  add(rounded(0.82, 0.2, 0.78, 0.06, fabric), 0, 0.38, 0.02);
+  add(rounded(0.62, 0.12, 0.62, 0.05, std(0x443a35, 0.95)), 0, 0.53, 0.06);
+  const back = add(rounded(0.84, 0.62, 0.18, 0.07, fabric), 0, 0.78, -0.33); back.rotation.x = -0.12;
+  add(rounded(0.16, 0.3, 0.78, 0.06, fabric), -0.43, 0.6, 0.02);
+  add(rounded(0.16, 0.3, 0.78, 0.06, fabric), 0.43, 0.6, 0.02);
+  [[-0.34, 0.3], [0.34, 0.3], [-0.34, -0.3], [0.34, -0.3]].forEach(([x, z]) => {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.28, 8), legMat); add(l, x, 0.14, z);
+  });
+  shadowAll(g);
+  return {g, parts};
 }
-$('go').addEventListener('click', async () => {
-  $('go').disabled = true; $('go').textContent = 'Loading hand tracking…'; $('err').textContent = '';
-  const fail = text => { $('go').disabled = false; $('go').textContent = 'Try again'; $('err').textContent = text; };
-  startAudio();
-  try { await startCamera(); }
-  catch (e) {
-    return fail(location.protocol !== 'https:' && location.hostname !== 'localhost'
-      ? 'The camera only works when this page is opened from an https:// web address.'
-      : 'Camera blocked. In Safari, tap "aA" in the address bar, then Website Settings, and allow Camera.');
+
+// --- the Mimic: disguise + true form (jointed limbs, a glowing core, eyes) ---
+const M = {root: new THREE.Group(), state: 'disguised', hp: 3, exposure: 0, unseen: 0, timer: 0, burn: 0, dark: 0};
+scene.add(M.root);
+const chair = armchair(); M.disguise = chair.g; M.parts = chair.parts; M.root.add(chair.g);
+M.form = new THREE.Group(); M.form.visible = false; M.root.add(M.form);
+const skin = std(0x5c524b, 0.5, 0.05), sinew = std(0x3e2a24, 0.7);
+M.limbs = [];
+for (let i = 0; i < 6; i++) {
+  const arm = new THREE.Group(); arm.position.set(i % 2 ? 0.25 : -0.25, 0.75 - Math.floor(i / 2) * 0.16, 0.05);
+  let parent = arm; const segs = [];
+  [0.55, 0.5, 0.42].forEach((len, k) => {
+    const j = new THREE.Group(); j.position.y = k ? segs[k - 1].len : 0;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035 - k * 0.008, 0.045 - k * 0.01, len, 8), k ? skin : sinew);
+    m.position.y = len / 2; j.add(m); parent.add(j); parent = j; segs.push({j, len});
+    if (k === 2) { const claw = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.14, 6), std(0x1c1614, 0.4)); claw.position.y = len + 0.06; j.add(claw); }
+  });
+  arm.userData = {side: i % 2 ? -1 : 1, row: Math.floor(i / 2), segs};
+  M.form.add(arm); M.limbs.push(arm);
+}
+const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), std(0x161312, 0.55)); body.scale.set(1, 1.25, 0.8); body.position.y = 0.8; M.form.add(body);
+M.coreMat = new THREE.MeshStandardMaterial({color: 0xff7a1a, emissive: 0xff4a00, emissiveIntensity: 1.2, roughness: 0.3});
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), M.coreMat); core.position.set(0, 0.78, 0.22); M.form.add(core);
+M.coreLight = new THREE.PointLight(0xff6a10, 0, 3, 2); M.coreLight.position.copy(core.position); M.root.add(M.coreLight);
+const eyeMat = new THREE.MeshStandardMaterial({color: 0x400000, emissive: 0xff1a0a, emissiveIntensity: 2.4});
+[-0.09, 0.09].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), eyeMat); e.position.set(x, 1.12, 0.22); M.form.add(e); });
+shadowAll(M.form);
+
+// --- the frying pan and batteries ---
+function panModel() {
+  const g = new THREE.Group();
+  const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0.17, 0.045), new THREE.Vector2(0.162, 0.05), new THREE.Vector2(0.14, 0.01), new THREE.Vector2(0, 0.01)];
+  const pan = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), std(0x1f1f22, 0.35, 0.8)); g.add(pan);
+  const h = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.022, 0.04), std(0x3a2414, 0.7)); h.position.set(0.31, 0.04, 0); g.add(h);
+  shadowAll(g); return g;
+}
+const pan = {obj: panModel(), held: false, glow: new THREE.PointLight(0xffb050, 0.6, 1.2, 2)};
+pan.obj.add(pan.glow); pan.glow.position.y = 0.15; scene.add(pan.obj);
+const battery = {obj: null};
+function spawnBattery() {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 14), std(0x2c8a44, 0.4, 0.3, 0x0a4018)); b.rotation.z = Math.PI / 2; b.position.y = 0.04; g.add(b);
+  const l = new THREE.PointLight(0x40ff70, 0.8, 1.2, 2); l.position.y = 0.12; g.add(l);
+  shadowAll(g); scene.add(g); battery.obj = g;
+  place(g, view.yaw + (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.8), 1.3);
+  say('A battery glows on the floor nearby. Pinch it to pick it up.');
+}
+
+// ================= looking around: motion sensors, or drag as a fallback =================
+const view = {yaw: 0, pitch: -0.15, gyro: false, a0: null};
+const zee = new THREE.Vector3(0, 0, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), eul = new THREE.Euler();
+let ori = null;
+function onOrient(e) {
+  if (e.alpha == null) return;
+  if (view.a0 === null) view.a0 = e.alpha;
+  ori = e; view.gyro = true;
+}
+function applyOrientation() {
+  if (view.gyro && ori) {
+    const deg = Math.PI / 180, screenAngle = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * deg;
+    eul.set(ori.beta * deg, (ori.alpha - view.a0) * deg, -ori.gamma * deg, 'YXZ');
+    camera.quaternion.setFromEuler(eul); camera.quaternion.multiply(q1); camera.quaternion.multiply(q0.setFromAxisAngle(zee, -screenAngle));
+  } else {
+    camera.quaternion.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, 'YXZ'));
   }
-  $('go').textContent = 'Downloading hand tracking…';
-  try { hands = await loadHands(); }
-  catch (e) { return fail('Could not download hand tracking. Check your internet connection and try again.'); }
-  $('start').hidden = true; running = true;
-  say('Find the glowing frying pan. Make a fist on it.');
-  requestAnimationFrame(loop);
+  camera.updateMatrixWorld();
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  view.yaw = Math.atan2(-f.x, -f.z); if (view.gyro) view.pitch = Math.asin(Math.max(-1, Math.min(1, f.y)));
+}
+let dragId = null, dx0 = 0, dy0 = 0;
+addEventListener('pointerdown', e => { if (e.target.closest('button,.screen')) return; dragId = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; });
+addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId || view.gyro) return;
+  view.yaw += (e.clientX - dx0) * 0.005; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + (e.clientY - dy0) * 0.005));
+  dx0 = e.clientX; dy0 = e.clientY;
 });
-$('flip').addEventListener('click', async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await startCamera(); } catch (e) { say('That camera is not available.'); } });
+addEventListener('pointerup', e => { if (e.pointerId === dragId) dragId = null; });
 
-// ---------- sound ----------
-let ac = null;
-function startAudio() { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+// ================= screen helpers =================
+function resize() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 1.5);
+  [dark, top].forEach(c => { c.width = W * DPR; c.height = H * DPR; });
+  dctx.setTransform(DPR, 0, 0, DPR, 0, 0); tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+  // A phone's main camera sees about 64 degrees across in landscape.
+  const hfov = W > H ? 64 : 50;
+  camera.fov = 2 * Math.atan(Math.tan(hfov * Math.PI / 360) * (H / W)) * 180 / Math.PI;
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const beamRadius = () => Math.tan(BEAM * 0.85) / Math.tan(camera.fov * Math.PI / 360) * (H / 2);
+function toScreen3(p) {
+  const v = p.clone().project(camera);
+  return {x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, front: v.z < 1 && p.clone().sub(camera.position).dot(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)) > 0};
+}
+const mCenter = () => new THREE.Vector3(M.root.position.x, 0.75, M.root.position.z);
+function onScreen(p) { const s = toScreen3(p); return s.front && s.x > -40 && s.x < W + 40 && s.y > -40 && s.y < H + 40; }
+function inBeam(p) { if (!torch.on) return false; const s = toScreen3(p); return s.front && Math.hypot(s.x - W / 2, s.y - H / 2) < beamRadius() * 1.05; }
+
+// ================= hand tracking =================
+let hands = null;
+const hand = {seen: false, x: 0, y: 0, fist: false, pinch: false, vx: 0, vy: 0, lastT: 0, pts: null};
+function videoToScreen(p) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
+  return {x: (p.x * vw - vw / 2) * s + W / 2, y: (p.y * vh - vh / 2) * s + H / 2};
+}
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function readHand(now) {
+  const lm = hands.detectForVideo(video, now)?.landmarks?.[0];
+  if (!lm) { hand.seen = false; hand.vx *= 0.5; hand.vy *= 0.5; return; }
+  const p = lm.map(videoToScreen); hand.pts = p;
+  const ids = [0, 5, 9, 13, 17];
+  const cx = ids.reduce((s, i) => s + p[i].x, 0) / 5, cy = ids.reduce((s, i) => s + p[i].y, 0) / 5;
+  const dt = Math.max(1, now - hand.lastT) / 1000;
+  if (hand.seen) { hand.vx = hand.vx * 0.5 + (cx - hand.x) / dt * 0.5; hand.vy = hand.vy * 0.5 + (cy - hand.y) / dt * 0.5; }
+  hand.x = cx; hand.y = cy; hand.lastT = now; hand.seen = true;
+  const palm = d2(p[0], p[9]) || 1;
+  const reach = [8, 12, 16, 20].reduce((s, i) => s + d2(p[i], p[0]), 0) / 4 / palm;
+  if (hand.fist && reach > 1.55) hand.fist = false; else if (!hand.fist && reach < 1.25) hand.fist = true;
+  const pinchD = d2(p[4], p[8]) / palm;
+  if (hand.pinch && pinchD > 0.5) hand.pinch = false; else if (!hand.pinch && pinchD < 0.3) hand.pinch = true;
+}
+
+// ================= sound: 3D, so you hear where it is =================
+let ac = null, breath = null, panner = null, hb = 0;
+function startAudio() {
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), c = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 550; bp.Q.value = 1.4;
+    const lfo = ac.createOscillator(), lfoGain = ac.createGain(); lfo.frequency.value = 0.32; lfoGain.gain.value = 0.5;
+    const swell = ac.createGain(); swell.gain.value = 0.5; lfo.connect(lfoGain).connect(swell.gain);
+    breath = ac.createGain(); breath.gain.value = 0;
+    panner = ac.createPanner(); panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = 1; panner.rolloffFactor = 1.2;
+    src.connect(bp).connect(swell).connect(breath).connect(panner).connect(ac.destination);
+    src.start(); lfo.start();
+  } catch (e) { ac = null; }
+}
 function beep(f, d, type = 'sine', v = 0.2, f2) {
   if (!ac) return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
@@ -107,157 +294,310 @@ function beep(f, d, type = 'sine', v = 0.2, f2) {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
 }
+function hiss(v = 0.35, d = 1) {
+  if (!ac) return;
+  const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; f.type = 'highpass'; f.frequency.value = 2200; g.gain.value = v;
+  s.connect(f).connect(g).connect(panner || ac.destination); s.start();
+}
+function updateAudio() {
+  if (!ac || !panner) return;
+  const p = M.root.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  const L = ac.listener;
+  if (L.positionX) { L.positionX.value = 0; L.positionY.value = 1.4; L.positionZ.value = 0; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
+  else { L.setPosition(0, 1.4, 0); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+  if (panner.positionX) { panner.positionX.value = p.x; panner.positionY.value = 0.9; panner.positionZ.value = p.z; } else panner.setPosition(p.x, 0.9, p.z);
+}
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-// ---------- game state ----------
-let W = 0, H = 0, msgT = 0, hurtA = 0;
-const pan = {x: 0, y: 0, held: false, angle: -0.3, onFloor: true};
-const hand = {seen: false, x: 0, y: 0, fist: false, vx: 0, vy: 0, lastX: 0, lastY: 0, lastT: 0, pts: null};
-const mimic = {on: false, x: 0, y: 0, size: 0, stun: 0, hp: 3, hitCool: 0, dying: 0};
-let hits = 0, hp = 100;
-function say(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 3.5; }
-function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (pan.onFloor) { pan.x = W * 0.5; pan.y = H * 0.74; }
-}
-addEventListener('resize', resize); resize();
+// ================= game state =================
+const G = {state: 'start', t: 0, hp: 100, swingCool: 0, flashAt: 0, dawn: -1};
+const torch = {on: true, battery: 100};
+let msgT = 0, hurtA = 0, whiteA = 0;
+function say(t) { $('msg').textContent = t; $('msg').style.opacity = 1; msgT = 3.8; }
+function clock() { const h = Math.min(6, G.t / NIGHT * 6), hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh || 12) + ':' + String(mm).padStart(2, '0') + ' AM'; }
 
-// Map a landmark (0..1 of the video frame) to screen pixels, matching object-fit: cover.
-function toScreen(p) {
-  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(W / vw, H / vh);
-  return {x: (p.x * vw - vw / 2) * s + W / 2, y: (p.y * vh - vh / 2) * s + H / 2};
-}
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-function readHand(now) {
-  const res = hands.detectForVideo(video, now);
-  const lm = res && res.landmarks && res.landmarks[0];
-  if (!lm) { hand.seen = false; return; }
-  const pts = lm.map(toScreen);
-  hand.pts = pts;
-  // Palm centre = average of wrist and the four knuckles.
-  const ids = [0, 5, 9, 13, 17];
-  const cx = ids.reduce((s, i) => s + pts[i].x, 0) / 5, cy = ids.reduce((s, i) => s + pts[i].y, 0) / 5;
-  const dt = Math.max(1, now - hand.lastT) / 1000;
-  hand.vx = hand.vx * 0.5 + ((cx - hand.lastX) / dt) * 0.5; hand.vy = hand.vy * 0.5 + ((cy - hand.lastY) / dt) * 0.5;
-  hand.lastX = hand.x = cx; hand.lastY = hand.y = cy; hand.lastT = now; hand.seen = true;
-  // Fist: fingertips close to the wrist compared with palm size. Two thresholds so it doesn't flicker.
-  const palm = dist(pts[0], pts[9]) || 1;
-  const reach = [8, 12, 16, 20].reduce((s, i) => s + dist(pts[i], pts[0]), 0) / 4 / palm;
-  if (hand.fist && reach > 1.55) hand.fist = false;
-  else if (!hand.fist && reach < 1.25) hand.fist = true;
+function setupNight() {
+  place(pan.obj, 0, 1.0); pan.obj.rotation.y = 0.6;
+  place(M.root, Math.PI * 0.85, 3.2); M.root.lookAt(0, 0, 0);
 }
 
-function spawnMimic() {
-  mimic.on = true; mimic.hp = 3; mimic.stun = 0; mimic.dying = 0;
-  mimic.x = W * (0.25 + Math.random() * 0.5); mimic.y = H * (0.35 + Math.random() * 0.15); mimic.size = Math.min(W, H) * 0.12;
-  say('Something unfolds from the dark. SWING at it!'); beep(160, 0.9, 'sawtooth', 0.15, 60);
+// ================= the Mimic's behaviour =================
+function reveal(text) {
+  if (M.state !== 'disguised') return;
+  M.state = 'hunt'; M.form.visible = true;
+  M.parts.forEach(p => { p.rotation.x += (Math.random() - 0.5) * 1.2; p.rotation.z += (Math.random() - 0.5) * 1.2; p.position.multiplyScalar(1.25); });
+  say(text); hiss(0.5, 1.3); buzz([60, 40, 120]); beep(70, 1.2, 'sawtooth', 0.12, 35);
+}
+function stun(s) { M.state = 'stunned'; M.timer = s; }
+function startDying(text) { if (M.state === 'dying' || M.state === 'dead') return; M.form.visible = true; M.state = 'dying'; M.timer = 1.6; say(text); hiss(0.35, 1.8); }
+function hitMimic() {
+  const s = M.state;
+  if (s === 'disguised') { reveal('You hit the chair and it SCREAMED.'); stun(1.2); }
+  else if (s === 'windup') { say('BLOCKED! Its core is open. Hit it!'); stun(3); beep(900, 0.25, 'triangle', 0.25, 500); }
+  else if (s === 'stunned') {
+    M.hp--; buzz(80);
+    if (M.hp <= 0) { M.state = 'weak'; M.burn = 0; M.dark = 0; say('It collapsed! Keep your light on it to burn it away.'); }
+    else { say('Direct hit! (' + M.hp + ' more)'); M.timer = Math.max(M.timer, 0.8); }
+  } else if (s === 'hunt' || s === 'recover') { say('BONG. It staggers. Hit it again!'); stun(1.2); }
+}
+function animateLimbs(now, k) {
+  M.limbs.forEach((arm, i) => {
+    const u = arm.userData, t = now / 1000;
+    arm.rotation.z = u.side * (0.9 + u.row * 0.35) + Math.sin(t * 3 * k + i) * 0.25 * k;
+    arm.rotation.x = -0.4 + Math.sin(t * 2.2 * k + i * 1.7) * 0.3 * k;
+    u.segs[1].j.rotation.z = -u.side * (0.7 + Math.sin(t * 4 * k + i) * 0.3 * k);
+    u.segs[2].j.rotation.z = -u.side * (0.6 + Math.cos(t * 5 * k + i) * 0.35 * k);
+  });
+}
+function moveMimic(dist, dt, speed) {
+  const p = polar(M.root); const nd = Math.max(dist, p.d - speed * dt);
+  place(M.root, p.a, nd); M.root.lookAt(0, 0, 0);
+}
+function updateMimic(dt, now) {
+  if (M.state === 'dead') return;
+  const c = mCenter(), seen = onScreen(c), beam = inBeam(c), d = polar(M.root).d;
+  animateLimbs(now, M.state === 'windup' ? 2.2 : M.state === 'stunned' ? 0.4 : M.state === 'weak' ? 0.15 : 1);
+  M.coreLight.intensity = M.form.visible ? 1.2 * M.coreMat.emissiveIntensity : 0;
+  switch (M.state) {
+    case 'disguised':
+      if (G.t < 25) break; // a calm start
+      if (beam) {
+        M.exposure += dt; const k = 0.03 * M.exposure / 2.2;
+        M.disguise.position.set((Math.random() - 0.5) * k, 0, (Math.random() - 0.5) * k);
+        if (breath) breath.gain.value = 0.15;
+        if (M.exposure >= 2.2) reveal('The armchair twitched... it was never a chair.');
+        break;
+      }
+      M.exposure = Math.max(0, M.exposure - dt * 0.5); M.disguise.position.set(0, 0, 0);
+      if (breath) breath.gain.value = d < 2.6 ? 0.35 : 0.12;
+      if (seen) { M.unseen = 0; break; }
+      M.unseen += dt;
+      if (d > 1.5) moveMimic(1.5, dt, 0.22);
+      else if (M.unseen > 2) { reveal('Something is RIGHT behind you!'); M.state = 'windup'; M.timer = 1.4; }
+      break;
+    case 'hunt':
+      M.coreMat.emissive.setHex(0xff4a00); M.coreMat.emissiveIntensity = 1.2;
+      if (breath) breath.gain.value = 0.6;
+      moveMimic(1.45, dt, beam ? 0.35 : 1.0);
+      if (d <= 1.55) { M.state = 'windup'; M.timer = seen ? 0.9 : 1.4; beep(140, 0.8, 'sawtooth', 0.12, 70); }
+      break;
+    case 'windup':
+      M.timer -= dt; M.coreMat.emissive.setHex(0xff1000); M.coreMat.emissiveIntensity = 2 + Math.abs(Math.sin(now / 40)) * 2.5;
+      M.form.scale.setScalar(1 + 0.12 * Math.max(0, Math.min(1, 1 - M.timer)));
+      if (M.timer <= 0) {
+        M.form.scale.setScalar(1);
+        hurt(34); M.state = 'recover'; M.timer = 1;
+      }
+      break;
+    case 'recover':
+      M.timer -= dt; { const p = polar(M.root); place(M.root, p.a, Math.min(2.4, p.d + 1.4 * dt)); M.root.lookAt(0, 0, 0); }
+      if (M.timer <= 0) M.state = 'hunt';
+      break;
+    case 'stunned':
+      M.timer -= dt; M.coreMat.emissive.setHex(0xff8a20); M.coreMat.emissiveIntensity = 2.6 + Math.sin(now / 70) * 0.6;
+      M.form.rotation.z = Math.sin(now / 45) * 0.08;
+      if (M.timer <= 0) { M.form.rotation.z = 0; M.state = 'hunt'; }
+      break;
+    case 'weak':
+      M.form.rotation.x = 0.5; M.coreMat.emissiveIntensity = Math.random() < 0.2 ? 0.2 : 0.8;
+      if (breath) breath.gain.value = 0.2;
+      if (beam) {
+        M.burn += dt; M.dark = 0; M.root.scale.setScalar(1 - 0.15 * M.burn / 2.2);
+        if (Math.random() < 0.3) hiss(0.05, 0.2);
+        if (M.burn >= 2.2) startDying('It burns away in your light.');
+      } else if ((M.dark += dt) > 8) {
+        M.hp = 1; M.burn = 0; M.root.scale.setScalar(1); M.form.rotation.x = 0; M.state = 'hunt';
+        say('It got back up. Finish it with your light next time.'); hiss(0.4, 0.8);
+      }
+      break;
+    case 'dying':
+      M.timer -= dt; M.root.scale.setScalar(Math.max(0.001, M.timer / 1.6));
+      if (breath) breath.gain.value = 0;
+      if (M.timer <= 0) { M.state = 'dead'; M.root.visible = false; if (G.state === 'play') finish(true, false); }
+      break;
+  }
+  // heartbeat speeds up as it gets close
+  const active = !['dead', 'dying', 'weak'].includes(M.state);
+  hb -= dt;
+  if (active && G.t > 25 && d < 4 && hb <= 0) { beep(52, 0.16, 'sine', 0.45); setTimeout(() => beep(48, 0.14, 'sine', 0.3), 170); hb = 0.3 + d * 0.22; }
+  // red arrow toward it when it's hunting off-screen
+  const arrow = $('arrow');
+  if (active && M.state !== 'disguised' && !seen) {
+    const rel = Math.atan2(Math.sin(polar(M.root).a - view.yaw), Math.cos(polar(M.root).a - view.yaw));
+    const left = rel > 0;
+    arrow.style.opacity = 0.9; arrow.style.top = (H / 2 - 20) + 'px';
+    arrow.style.left = left ? '18px' : 'auto'; arrow.style.right = left ? 'auto' : '18px';
+    arrow.style.transform = left ? 'scaleX(-1)' : 'none';
+  } else arrow.style.opacity = 0;
+}
+function hurt(n) {
+  G.hp = Math.max(0, G.hp - n); hurtA = 1; buzz(220); beep(90, 0.45, 'sawtooth', 0.35, 40);
+  say(G.hp > 0 ? 'It got you! Swing when its core turns red to block.' : '');
+  if (G.hp <= 0) finish(false);
 }
 
-function update(dt, now) {
-  // grab / drop
+// ================= hand actions =================
+function updateHand(dt) {
+  G.swingCool -= dt;
+  const panS = toScreen3(pan.obj.position.clone().setY(0.05));
+  const grabR = Math.min(W, H) * 0.17;
   if (hand.seen) {
-    const near = dist(hand, pan) < Math.min(W, H) * 0.16;
-    if (!pan.held && hand.fist && near) {
-      pan.held = true; pan.onFloor = false; beep(700, 0.08, 'square', 0.08); buzz(40);
-      say('Got it! Now swing your hand fast.');
-      if (!mimic.on) setTimeout(spawnMimic, 1800);
-    } else if (pan.held && !hand.fist) {
-      pan.held = false; say('You dropped it. Make a fist on it to pick it up again.');
+    if (!pan.held && pan.obj.visible && hand.fist && panS.front && d2(hand, panS) < grabR) {
+      pan.held = true; pan.obj.visible = false; beep(700, 0.08, 'square', 0.08); buzz(40);
+      say('You have the frying pan. Swing fast to hit.');
+    } else if (pan.held && !hand.fist && !hand.pinch) {
+      pan.held = false; pan.obj.visible = true; place(pan.obj, view.yaw, 0.9);
+      say('You dropped the pan.');
     }
-  }
-  if (pan.held && hand.seen) {
-    pan.x += (hand.x - pan.x) * Math.min(1, dt * 25); pan.y += (hand.y - pan.y) * Math.min(1, dt * 25);
-    pan.angle = Math.max(-1.4, Math.min(1.4, hand.vx / 2500));
-  } else if (!pan.held && !pan.onFloor) {
-    pan.y = Math.min(H * 0.8, pan.y + 600 * dt); // falls back to the floor
-    if (pan.y >= H * 0.8) pan.onFloor = true;
-  }
-
-  // the Mimic approaches (grows) until it reaches you
-  if (mimic.on) {
-    mimic.hitCool -= dt;
-    if (mimic.dying > 0) {
-      mimic.dying -= dt; if (mimic.dying <= 0) { mimic.on = false; say('It melted away. Keep holding the pan. Another one is coming…'); setTimeout(() => !mimic.on && pan.held && spawnMimic(), 3000); }
-    } else if (mimic.stun > 0) mimic.stun -= dt;
-    else {
-      mimic.size += Math.min(W, H) * 0.045 * dt;
-      mimic.x += Math.sin(now / 700) * 20 * dt;
-      if (mimic.size > Math.min(W, H) * 0.5) {
-        hp = Math.max(0, hp - 34); hurtA = 0.9; buzz(220); beep(90, 0.4, 'sawtooth', 0.3, 40);
-        mimic.size = Math.min(W, H) * 0.14;
-        say(hp > 0 ? 'It got you! Swing faster.' : 'It got you. Tap the screen to try again.');
-        if (hp <= 0) { running = false; addEventListener('pointerdown', () => location.reload(), {once: true}); }
+    if (battery.obj && hand.pinch) {
+      const bS = toScreen3(battery.obj.position.clone().setY(0.04));
+      if (bS.front && d2(hand, bS) < grabR) {
+        scene.remove(battery.obj); battery.obj = null; torch.battery = Math.min(100, torch.battery + 55); torch.on = true;
+        say('Battery in. Your light is back.'); beep(1800, 0.06, 'square', 0.07);
       }
     }
-    // swing hit: holding the pan, moving fast, pan inside the Mimic
-    const speed = Math.hypot(hand.vx, hand.vy), fast = speed > Math.min(W, H) * 2.2;
-    if (pan.held && fast && mimic.hitCool <= 0 && mimic.dying <= 0 && dist(pan, mimic) < mimic.size * 1.1) {
-      mimic.hitCool = 0.45; mimic.hp--; hits++; mimic.stun = 0.9; mimic.size *= 0.82;
-      beep(260, 0.5, 'triangle', 0.35, 180); buzz(60);
-      if (mimic.hp <= 0) { mimic.dying = 1.2; say('BONG! It melts!'); beep(500, 1, 'sine', 0.2, 60); }
-      else say('BONG! ' + mimic.hp + ' more.');
-    }
   }
-
-  $('sHand').textContent = hand.seen ? 'found' : 'not found';
-  $('sGrip').textContent = !hand.seen ? '–' : hand.fist ? 'fist' : 'open';
-  $('sHits').textContent = hits; $('sHp').textContent = hp;
-  if (msgT > 0 && (msgT -= dt) < 1) $('msg').style.opacity = Math.max(0, msgT);
-  hurtA = Math.max(0, hurtA - dt); $('hurt').style.opacity = hurtA;
-}
-
-// ---------- drawing ----------
-function drawPan() {
-  const r = Math.min(W, H) * 0.075;
-  ctx.save(); ctx.translate(pan.x, pan.y); ctx.rotate(pan.angle);
-  if (!pan.held) { ctx.shadowColor = 'rgba(255,190,90,.9)'; ctx.shadowBlur = 18 + Math.sin(performance.now() / 250) * 8; }
-  ctx.fillStyle = '#3a2414'; ctx.fillRect(r * 0.8, -r * 0.14, r * 1.5, r * 0.28);
-  ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.92, 0, 0, Math.PI * 2); ctx.fillStyle = '#26262a'; ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.ellipse(-r * 0.15, -r * 0.15, r * 0.6, r * 0.5, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
-  ctx.restore();
-}
-function drawMimic(now) {
-  const s = mimic.size, a = mimic.dying > 0 ? mimic.dying / 1.2 : 1;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(mimic.x + (mimic.stun > 0 ? Math.sin(now / 30) * 6 : 0), mimic.y);
-  ctx.strokeStyle = '#8c8780'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, s * 0.07);
-  for (let i = 0; i < 4; i++) {
-    const side = i % 2 ? 1 : -1, up = i < 2 ? -1 : 1, wob = Math.sin(now / 200 + i) * s * 0.1;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(side * s * 0.9, up * s * 0.6 + wob, side * s * 1.4, up * s * 0.9 + wob); ctx.stroke();
+  // a swing: holding the pan and moving the hand fast while it's close and on screen
+  const speed = Math.hypot(hand.vx, hand.vy);
+  if (pan.held && hand.seen && speed > Math.min(W, H) * 2.2 && G.swingCool <= 0) {
+    G.swingCool = 0.45;
+    const c = mCenter();
+    if (M.root.visible && M.state !== 'dying' && onScreen(c) && polar(M.root).d < 2.3) { hitMimic(); beep(260, 0.5, 'triangle', 0.35, 180); }
+    else beep(180, 0.2, 'triangle', 0.06, 120);
   }
-  ctx.fillStyle = '#2b2a2e'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-  const pulse = mimic.stun > 0 ? 1 : 0.6 + 0.4 * Math.sin(now / 120);
-  ctx.shadowColor = '#ff6a00'; ctx.shadowBlur = s * 0.4 * pulse;
-  ctx.fillStyle = mimic.size > Math.min(W, H) * 0.4 ? '#ff2a10' : '#ff7a1a';
-  ctx.beginPath(); ctx.arc(0, s * 0.05, s * 0.2, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowColor = '#ff2020'; ctx.fillStyle = '#ff3a3a'; ctx.shadowBlur = s * 0.2;
-  [-1, 1].forEach(k => { ctx.beginPath(); ctx.arc(k * s * 0.17, -s * 0.38, s * 0.06, 0, Math.PI * 2); ctx.fill(); });
-  ctx.restore();
+  $('handS').textContent = 'Hand: ' + (!hand.seen ? 'not seen' : hand.fist ? 'fist' : hand.pinch ? 'pinch' : 'open') + (pan.held ? ' · holding pan' : '');
 }
-function drawHand() {
-  if (!hand.seen || !hand.pts) return;
-  const p = hand.pts, bones = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
-  ctx.strokeStyle = hand.fist ? 'rgba(242,179,91,.8)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
-  bones.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); ctx.stroke(); });
-  ctx.fillStyle = hand.fist ? '#f2b35b' : '#ffffff';
-  ctx.beginPath(); ctx.arc(hand.x, hand.y, 9, 0, Math.PI * 2); ctx.fill();
+$('flashBtn').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (G.state !== 'play') return;
+  const now = performance.now() / 1000;
+  if (now < G.flashAt) return say('The flash is still charging.');
+  G.flashAt = now + 12; whiteA = 0.95; flashLight.intensity = 8; beep(2400, 0.12, 'square', 0.08, 600);
+  if (onScreen(mCenter())) {
+    if (M.state === 'disguised' && G.t >= 25) { reveal('The flash exposed it!'); stun(2.5); }
+    else if (['hunt', 'windup', 'recover'].includes(M.state)) { say('The flash blinded it!'); stun(2.5); }
+  }
+});
+
+// ================= drawing layers =================
+function drawDark() {
+  dctx.clearRect(0, 0, W, H);
+  const base = G.dawn >= 0 ? 0.88 * (1 - G.dawn) : 0.9;
+  dctx.fillStyle = `rgba(0,0,0,${base})`; dctx.fillRect(0, 0, W, H);
+  if (torch.on) {
+    const r = beamRadius() * (torch.battery < 20 && Math.random() < 0.08 ? 0.3 : 1);
+    dctx.globalCompositeOperation = 'destination-out';
+    const g = dctx.createRadialGradient(W / 2, H / 2, r * 0.15, W / 2, H / 2, r * 1.15);
+    g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(0.7, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'source-over';
+    // warm tint inside the beam
+    const t = dctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, r);
+    t.addColorStop(0, 'rgba(255,200,120,.10)'); t.addColorStop(1, 'rgba(255,200,120,0)');
+    dctx.fillStyle = t; dctx.fillRect(0, 0, W, H);
+  }
 }
+function drawTop() {
+  tctx.clearRect(0, 0, W, H);
+  if (hand.seen && hand.pts) {
+    const p = hand.pts;
+    tctx.strokeStyle = hand.fist ? 'rgba(242,179,91,.55)' : 'rgba(255,255,255,.28)'; tctx.lineWidth = 2;
+    [[0,5],[5,9],[9,13],[13,17],[0,17],[5,8],[9,12],[13,16],[17,20],[0,4]].forEach(([a, b]) => { tctx.beginPath(); tctx.moveTo(p[a].x, p[a].y); tctx.lineTo(p[b].x, p[b].y); tctx.stroke(); });
+  }
+  if (pan.held && hand.seen) {
+    const r = Math.min(W, H) * 0.085, ang = Math.max(-1.3, Math.min(1.3, hand.vx / 2600));
+    tctx.save(); tctx.translate(hand.x, hand.y); tctx.rotate(ang);
+    tctx.fillStyle = '#3a2414'; tctx.fillRect(r * 0.75, -r * 0.12, r * 1.5, r * 0.24);
+    const g = tctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#4a4a50'); g.addColorStop(0.6, '#222226'); g.addColorStop(1, '#111114');
+    tctx.fillStyle = g; tctx.beginPath(); tctx.ellipse(0, 0, r, r * 0.9, 0, 0, Math.PI * 2); tctx.fill();
+    tctx.strokeStyle = 'rgba(255,255,255,.12)'; tctx.lineWidth = 2; tctx.stroke();
+    tctx.restore();
+  }
+}
+
+// ================= flow =================
+function finish(won, dawnReached) {
+  if (G.state !== 'play') return;
+  G.state = 'over';
+  if (dawnReached) { G.dawn = 0; startDying('Sunrise. The Mimic screams and melts away.'); }
+  if (breath) breath.gain.value = 0;
+  setTimeout(() => {
+    $('endT').textContent = won ? (dawnReached ? 'You survived until dawn' : 'The room is quiet') : 'It got you';
+    $('endB').textContent = won ? (dawnReached ? '6:00 AM. Sunlight burned it away.' : 'You destroyed the Mimic. For now.')
+                                : 'You lasted until ' + clock() + '. It knows your room now.';
+    $('end').hidden = false;
+  }, won ? 2200 : 900);
+}
+$('again').addEventListener('click', () => location.reload());
+
+async function loadHands() {
+  const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const opts = d => ({baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: d},
+                      runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
+  try { return await HandLandmarker.createFromOptions(files, opts("GPU")); } catch (e) { return await HandLandmarker.createFromOptions(files, opts("CPU")); }
+}
+$('go').addEventListener('click', async () => {
+  const go = $('go'), fail = t => { go.disabled = false; go.textContent = 'Try again'; $('err').textContent = t; };
+  go.disabled = true; $('err').textContent = '';
+  startAudio();
+  try {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission(); if (r === 'granted') addEventListener('deviceorientation', onOrient);
+    } else addEventListener('deviceorientation', onOrient);
+  } catch (e) { /* motion not allowed: drag to look instead */ }
+  go.textContent = 'Starting camera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    video.srcObject = stream; await video.play();
+  } catch (e) {
+    return fail(location.protocol !== 'https:' && location.hostname !== 'localhost'
+      ? 'The camera only works when this page is opened from an https:// web address.'
+      : 'Camera blocked. In Safari, tap "aA" in the address bar, then Website Settings, and allow Camera.');
+  }
+  go.textContent = 'Downloading hand tracking…';
+  try { hands = await loadHands(); } catch (e) { return fail('Could not download hand tracking. Check your internet connection and try again.'); }
+  $('start').hidden = true; G.state = 'play'; setupNight();
+  say('Your room. Midnight. Something in here is not what it seems.');
+  setTimeout(() => G.state === 'play' && say(view.gyro ? 'Find the glowing frying pan on the floor in front of you.' : 'Drag the screen to look around. Find the frying pan.'), 4500);
+  setTimeout(() => G.state === 'play' && say('Turn around slowly. Look at everything.'), 12000);
+  setTimeout(() => G.state === 'play' && say('Was that chair there before?'), 26000);
+  requestAnimationFrame(loop);
+});
 
 let last = performance.now();
 function loop(now) {
-  if (!running) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (video.readyState >= 2) readHand(now);
-  update(dt, now);
-  ctx.clearRect(0, 0, W, H);
-  // a vignette so the room looks like night
-  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.7);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  if (mimic.on) drawMimic(now);
-  drawPan();
-  drawHand();
+  applyOrientation();
+  if (G.state === 'play') {
+    G.t += dt;
+    if (G.t >= NIGHT) finish(true, true);
+    if (torch.on) { torch.battery -= 0.55 * dt; if (torch.battery <= 0) { torch.battery = 0; torch.on = false; say('Your light died. Find a battery.'); } }
+    if (torch.battery < 35 && !battery.obj) spawnBattery();
+    if (video.readyState >= 2 && hands) readHand(now);
+    updateHand(dt);
+  }
+  if (G.state === 'play' || M.state === 'dying') updateMimic(dt, now);
+  updateAudio();
+  torchLight.intensity = torch.on ? (torch.battery < 20 && Math.random() < 0.08 ? 0.3 : 1.9) : 0;
+  flashLight.intensity = Math.max(0, flashLight.intensity - dt * 50);
+  pan.glow.intensity = 0.45 + Math.sin(now / 300) * 0.2;
+  if (G.dawn >= 0) G.dawn = Math.min(1, G.dawn + dt / 3);
+
+  drawDark();
+  renderer.render(scene, camera);
+  drawTop();
+
+  $('clock').textContent = clock();
+  $('fL').style.width = torch.battery + '%'; $('fH').style.width = G.hp + '%';
+  const fc = Math.min(1, 1 - (G.flashAt - now / 1000) / 12);
+  $('flashBtn').textContent = fc >= 1 ? 'Flash' : Math.round(fc * 100) + '%';
+  if (msgT > 0 && (msgT -= dt) < 1) $('msg').style.opacity = Math.max(0, msgT);
+  hurtA = Math.max(0, hurtA - dt * 0.9); whiteA = Math.max(0, whiteA - dt * 3);
+  $('hurt').style.opacity = hurtA; $('white').style.opacity = whiteA;
   requestAnimationFrame(loop);
 }
 }

@@ -32,7 +32,7 @@ jobs:
           PY
           test -s build/public/index.html
           test -s build/public/crossbones-isle.html
-          mkdir -p build/public/home-invaded && cp home-invaded/index.html build/public/home-invaded/index.html
+          mkdir -p build/public/home-invaded && cp home-invaded/*.html build/public/home-invaded/
           touch build/public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
