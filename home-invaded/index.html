@@ -109,7 +109,7 @@ label.opt input{width:22px;height:22px;accent-color:#f2b35b}
     </ol>
     <label class="opt"><input type="checkbox" id="useHand"> Also swing with my real hand (needs light, uses more battery)</label><br>
     <button class="go" id="go">Start (allow camera and motion)</button>
-    <p style="font-size:12px;opacity:.6">Version 4 · Photo-sphere room</p>
+    <p style="font-size:12px;opacity:.6">Version 5 · The creature</p>
     <p id="err"></p>
   </div>
 </div>
@@ -333,11 +333,14 @@ function makeMimic(thing) {
   M.mat = new THREE.ShaderMaterial({vertexShader: worldVert, fragmentShader: mimicFrag, transparent: true, depthWrite: false,
     uniforms: Object.assign({map: {value: thing.tex}, time: {value: 0}, twitch: {value: 0}, reveal: {value: 0}, burn: {value: 0}, red: {value: 0}}, LU)});
   M.mesh = new THREE.Mesh(new THREE.PlaneGeometry(thing.wW, thing.hW), M.mat); M.mesh.renderOrder = 500; scene.add(M.mesh);
-  Object.assign(M, {thing, state: 'disguised', dist: R0, hp: 3, exposure: 0, unseen: 0, timer: 0, burnT: 0, darkT: 0});
-  placeMimic();
+  Object.assign(M, {thing, state: 'disguised', dist: R0, hp: 3, exposure: 0, unseen: 0, timer: 0, burnT: 0, darkT: 0, photoFade: 0});
+  placeMimic(); CB.setOpacity(0); CB.burn = 0; CB.pose = 'idle';
 }
-function placeMimic() { M.mesh.position.copy(M.thing.dir).multiplyScalar(M.dist); M.mesh.lookAt(0, 0, 0); }
-const mPos = () => M.mesh ? M.mesh.position.clone() : new THREE.Vector3(0, 0, -5);
+function placeMimic() {
+  if (M.state === 'disguised' || M.state === 'none') { M.mesh.position.copy(M.thing.dir).multiplyScalar(M.dist); M.mesh.lookAt(0, 0, 0); }
+  else placeOnFloor(CB, yawOf(M.thing.dir), M.dist);
+}
+const mPos = () => (M.state !== 'disguised' && M.state !== 'none' && CB.opacity > 0.01) ? chestOf(CB) : (M.mesh ? M.mesh.position.clone() : new THREE.Vector3(0, 0, -5));
 
 // ================= sound =================
 let ac = null, panner = null, breath = null, hb = 0;
@@ -454,76 +457,178 @@ function clock() { const h = (D.phase === 'story' || D.phase === 'none') ? Math.
 function glitch(ms = 140) { const g = $('gl'); g.classList.add('glitch'); setTimeout(() => g.classList.remove('glitch'), ms); }
 function shake() { const s = $('stage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
 
-// ================= the jumpscare face =================
-let faceImg = null;
-function makeFace() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512);
-  const g = x.createRadialGradient(256, 220, 20, 256, 250, 240); g.addColorStop(0, '#c4bdb1'); g.addColorStop(0.55, '#7d7569'); g.addColorStop(1, 'rgba(20,18,16,0)');
-  x.fillStyle = g; x.beginPath(); x.ellipse(256, 250, 175, 240, 0, 0, Math.PI * 2); x.fill();
-  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? 45 : 95},30,25,${Math.random() * 0.13})`; x.fillRect(80 + Math.random() * 352, 25 + Math.random() * 460, 2 + Math.random() * 6, 2 + Math.random() * 6); }
-  x.strokeStyle = 'rgba(70,20,15,.6)'; x.lineWidth = 2;
-  for (let k = 0; k < 10; k++) { x.beginPath(); let px = 140 + Math.random() * 232, py = 50 + Math.random() * 120; x.moveTo(px, py); for (let s = 0; s < 6; s++) { px += (Math.random() - 0.5) * 40; py += 18 + Math.random() * 26; x.lineTo(px, py); } x.stroke(); }
-  [[184, 200], [328, 200]].forEach(([ex, ey]) => {
-    const e = x.createRadialGradient(ex, ey, 6, ex, ey, 70); e.addColorStop(0, '#000'); e.addColorStop(0.65, 'rgba(0,0,0,.97)'); e.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = e; x.beginPath(); x.ellipse(ex, ey, 68, 58, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 14; x.beginPath(); x.arc(ex + 3, ey + 5, 5, 0, Math.PI * 2); x.fill(); x.shadowBlur = 0;
-  });
-  x.fillStyle = '#060000'; x.beginPath(); x.ellipse(256, 392, 74, 108, 0, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#b9ae96';
-  for (let i = 0; i < 9; i++) {
-    const tx = 194 + i * 15, top = 296 + Math.abs(4 - i) * 7, bot = 492 - Math.abs(4 - i) * 7;
-    x.beginPath(); x.moveTo(tx, top); x.lineTo(tx + 12, top); x.lineTo(tx + 6, top + 32 + Math.random() * 14); x.fill();
-    x.beginPath(); x.moveTo(tx, bot); x.lineTo(tx + 12, bot); x.lineTo(tx + 6, bot - 32 - Math.random() * 14); x.fill();
+// ================= the creature: a real 3D body, lit only by your flashlight =================
+const S = 2.6, FLOOR = -1.4 * S; // world scale (the photo sphere is ~2.6x real size); the floor is 1.4 m below your eyes
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const hemi = new THREE.HemisphereLight(0x8890a0, 0x201810, 0.06); scene.add(hemi);
+const spot = new THREE.SpotLight(0xffe6c0, 1.2, 30, 0.5, 0.6, 1.1);
+spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 40; spot.shadow.bias = -0.0004;
+spot.position.set(0.25, -0.25, 0); spot.target.position.set(0.25, -0.25, -1); camera.add(spot); camera.add(spot.target);
+
+function skinNormalMap() {
+  const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+  const h = new Float32Array(n * n);
+  for (let k = 0; k < 320; k++) {
+    const cx = Math.random() * n, cy = Math.random() * n, r = 3 + Math.random() * 14, a = Math.random() - 0.3;
+    for (let y = Math.max(0, cy - r | 0); y < Math.min(n, cy + r); y++) for (let xx = Math.max(0, cx - r | 0); xx < Math.min(n, cx + r); xx++) { const d = Math.hypot(xx - cx, y - cy) / r; if (d < 1) h[y * n + xx] += a * (1 - d * d); }
   }
-  const v = x.createRadialGradient(256, 256, 160, 256, 256, 370); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.97)'); x.fillStyle = v; x.fillRect(0, 0, 512, 512);
-  return c;
+  for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) h[y * n + xx] += Math.random() * 0.12 + 0.035 * Math.sin(y * 0.45 + Math.sin(xx * 0.09) * 9 + Math.sin(xx * 0.31) * 2);
+  const img = x.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) {
+    const l = h[y * n + (xx - 1 + n) % n], r = h[y * n + (xx + 1) % n], u = h[((y - 1 + n) % n) * n + xx], d = h[((y + 1) % n) * n + xx];
+    const nx = (l - r) * 2, ny = (u - d) * 2, len = Math.hypot(nx, ny, 1), i = (y * n + xx) * 4;
+    img.data[i] = (nx / len * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / len * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / len * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
 }
-function jumpscare() {
-  if (!faceImg) faceImg = makeFace();
-  const c = $('jump'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-  const sc = Math.min(W, H) / 512 * 1.35; x.drawImage(faceImg, W / 2 - 256 * sc, H / 2 - 270 * sc, 512 * sc, 512 * sc);
-  c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 820);
-  shriek(); braam(); shake(); buzz([200, 50, 300]); hurtA = 1;
+const SKIN_N = skinNormalMap();
+function lumpy(geo, amt, seed) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = Math.sin(x * 9 + seed) * Math.sin(y * 7 + seed * 1.7) * 0.5 + Math.sin(z * 11 + y * 5 + seed * 2.3) * 0.5;
+    const k = 1 + n * amt; p.setXYZ(i, x * k, y * k, z * k);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function createCreature(seed) {
+  const skin = new THREE.MeshStandardMaterial({color: 0x6f6a62, roughness: 0.36, metalness: 0, normalMap: SKIN_N, normalScale: new THREE.Vector2(1.4, 1.4), transparent: true});
+  const sinew = new THREE.MeshStandardMaterial({color: 0x463f39, roughness: 0.45, normalMap: SKIN_N, normalScale: new THREE.Vector2(1.8, 1.8), transparent: true});
+  const dark = new THREE.MeshStandardMaterial({color: 0x050404, roughness: 1, transparent: true});
+  const bone = new THREE.MeshStandardMaterial({color: 0x9c9380, roughness: 0.4, transparent: true});
+  const eyeM = new THREE.MeshBasicMaterial({color: 0xfff6e8, transparent: true});
+  const mats = [skin, sinew, dark, bone, eyeM];
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const mesh = (g, m, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  const seg = (parent, len, r0, r1, m, x = 0, y = 0, z = 0) => {
+    const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j);
+    const g = lumpy(new THREE.CylinderGeometry(r1, r0, len, 10, 6), 0.12, seed + len * 10); g.translate(0, -len / 2, 0); mesh(g, m, j);
+    const end = new THREE.Group(); end.position.y = -len; j.add(end); return {j, end};
+  };
+  const hips = new THREE.Group(); hips.position.y = 1.02; body.add(hips);
+  mesh(lumpy(new THREE.SphereGeometry(1, 16, 12), 0.1, seed), sinew, hips).scale.set(0.17, 0.12, 0.12);
+  const legs = [-1, 1].map(sd => {
+    const th = seg(hips, 0.52, 0.065, 0.045, skin, sd * 0.1, 0, 0); th.j.rotation.x = -0.25;
+    const sh = seg(th.end, 0.55, 0.045, 0.03, sinew); sh.j.rotation.x = 0.45;
+    const ft = seg(sh.end, 0.22, 0.03, 0.02, sinew); ft.j.rotation.x = -1.35;
+    return {th, sh};
+  });
+  const torso = new THREE.Group(); torso.position.y = 0.05; hips.add(torso);
+  const chest = mesh(lumpy(new THREE.SphereGeometry(1, 20, 16), 0.12, seed + 1), skin, torso, 0, 0.45, 0); chest.scale.set(0.2, 0.42, 0.13);
+  for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(0.17 - Math.abs(i - 2) * 0.012, 0.012, 6, 16, Math.PI), bone, torso, 0, 0.52 + i * 0.065, 0.02); r.rotation.set(Math.PI / 2, 0, 0); r.scale.set(1, 0.75, 1); }
+  for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(0.022, 8, 6), bone, torso, 0, 0.12 + i * 0.085, -0.12);
+  const arms = [-1, 1].map(sd => {
+    const sh = new THREE.Group(); sh.position.set(sd * 0.22, 0.8, 0); torso.add(sh);
+    const up = seg(sh, 0.6, 0.05, 0.035, skin); up.j.rotation.z = sd * 0.12;
+    const fo = seg(up.end, 0.62, 0.035, 0.025, sinew); fo.j.rotation.x = -0.2;
+    const hand = new THREE.Group(); fo.end.add(hand); const fingers = [];
+    for (let f = 0; f < 4; f++) {
+      const a = seg(hand, 0.17, 0.011, 0.009, skin, (f - 1.5) * 0.018, 0, 0); a.j.rotation.z = (f - 1.5) * 0.12;
+      const b = seg(a.end, 0.15, 0.009, 0.006, skin);
+      mesh(new THREE.ConeGeometry(0.007, 0.05, 6), dark, b.end, 0, -0.02, 0).rotation.x = Math.PI;
+      fingers.push(a, b);
+    }
+    return {sh, up, fo, fingers, sd};
+  });
+  const neck = seg(torso, 0.34, 0.035, 0.03, sinew, 0, 0.86, 0.02); neck.j.rotation.x = Math.PI - 0.35;
+  const head = new THREE.Group(); neck.end.add(head); head.rotation.x = -Math.PI + 0.55;
+  mesh(lumpy(new THREE.SphereGeometry(1, 22, 18), 0.08, seed + 2), skin, head, 0, 0.1, 0).scale.set(0.12, 0.17, 0.13);
+  [-1, 1].forEach(sd => {
+    mesh(new THREE.SphereGeometry(0.042, 12, 10), dark, head, sd * 0.05, 0.12, 0.095);
+    mesh(new THREE.SphereGeometry(0.008, 8, 6), eyeM, head, sd * 0.05, 0.12, 0.128);
+  });
+  const jaw = new THREE.Group(); jaw.position.set(0, 0, -0.02); head.add(jaw);
+  mesh(lumpy(new THREE.SphereGeometry(1, 16, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.08, seed + 3), skin, jaw, 0, 0.02, 0.06).scale.set(0.095, 0.1, 0.1);
+  mesh(new THREE.SphereGeometry(0.07, 12, 10), dark, jaw, 0, -0.01, 0.06).scale.set(1, 0.6, 1);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 9 - 0.5) * 2.2;
+    mesh(new THREE.ConeGeometry(0.008, 0.035, 5), bone, head, Math.sin(a) * 0.075, 0, 0.06 + Math.cos(a) * 0.06).rotation.x = Math.PI;
+    mesh(new THREE.ConeGeometry(0.008, 0.035, 5), bone, jaw, Math.sin(a) * 0.07, 0.025, 0.06 + Math.cos(a) * 0.055);
+  }
+  root.scale.setScalar(S * 0.9);
+  const C = {group: root, body, hips, torso, chest, arms, legs, head, jaw, skin, eyeM, pose: 'idle', t: Math.random() * 10, snap: 0, ht: new THREE.Euler(), opacity: 1, burn: 0};
+  C.setOpacity = v => { C.opacity = v; mats.forEach(m => { m.opacity = v; m.depthWrite = v > 0.98; }); root.visible = v > 0.01; };
+  C.update = dt => {
+    C.t += dt; const t = C.t, p = C.pose;
+    const br = Math.sin(t * 1.7) * 0.04; C.chest.scale.set(0.2 * (1 + br * 0.5), 0.42, 0.13 * (1 + br));
+    C.snap -= dt;
+    if (C.snap <= 0) {
+      if (p === 'idle') { C.snap = 1.5 + Math.random() * 2.5; C.ht.set((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.4, Math.random() < 0.3 ? (Math.random() - 0.5) * 1.4 : 0); }
+      else { C.snap = 0.08 + Math.random() * 0.35; C.ht.set((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.2); }
+    }
+    const k = p === 'idle' ? Math.min(1, dt * 2) : 1; // idle turns slowly; anything else snaps
+    C.head.rotation.x += (-Math.PI + 0.55 + C.ht.x - C.head.rotation.x) * k;
+    C.head.rotation.y += (C.ht.y - C.head.rotation.y) * k;
+    C.head.rotation.z += (C.ht.z - C.head.rotation.z) * k;
+    const jawT = p === 'lunge' ? 0.95 : p === 'twitch' ? 0.25 + Math.random() * 0.25 : p === 'stunned' ? 0.55 : 0.05 + Math.max(0, Math.sin(t * 0.7)) * 0.08;
+    C.jaw.rotation.x += (jawT - C.jaw.rotation.x) * Math.min(1, dt * 12);
+    const lean = p === 'lunge' ? 0.55 : p === 'weak' ? 0.9 : p === 'stunned' ? 0.25 : 0.12;
+    C.torso.rotation.x += (lean - C.torso.rotation.x) * Math.min(1, dt * 6);
+    C.arms.forEach((a, i) => {
+      const reach = p === 'lunge' ? -1.5 : p === 'weak' ? -0.3 : p === 'twitch' ? -0.35 + Math.sin(t * 7 + i) * 0.25 : Math.sin(t * 0.9 + i) * 0.06;
+      a.sh.rotation.x += (reach - a.sh.rotation.x) * Math.min(1, dt * 8);
+      a.sh.rotation.z = a.sd * (p === 'lunge' ? 0.35 : 0.08 + Math.sin(t * 1.3 + i) * 0.03);
+      a.fingers.forEach((f, n) => { f.j.rotation.x = (n % 2 ? -0.4 : -0.2) - (p === 'lunge' ? 0.5 : 0.25 + Math.sin(t * 3 + n + i) * 0.15); });
+    });
+    C.legs.forEach(l => { l.th.j.rotation.x = p === 'weak' ? -1.2 : -0.25; l.sh.j.rotation.x = p === 'weak' ? 1.9 : 0.45; });
+    C.hips.position.y = p === 'weak' ? 0.55 : 1.02;
+    C.body.position.x = p === 'stunned' ? Math.sin(t * 60) * 0.02 : 0;
+    if (C.burn > 0) C.skin.emissive.setRGB(C.burn * (0.6 + Math.random() * 0.4), 0.35 * C.burn, 0.05 * C.burn); else C.skin.emissive.setRGB(0, 0, 0);
+    C.eyeM.color.setHex(p === 'lunge' ? 0xff2a10 : 0xfff6e8);
+  };
+  C.setOpacity(0);
+  scene.add(root);
+  return C;
+}
+const CA = createCreature(3.1); // the Watcher
+const CB = createCreature(7.3); // what lives inside your furniture
+const placeOnFloor = (C, yaw, dist) => { C.group.position.set(-Math.sin(yaw) * dist, FLOOR, -Math.cos(yaw) * dist); C.group.lookAt(0, FLOOR, 0); };
+const chestOf = C => C.group.position.clone().setY(FLOOR + 1.35 * S);
+
+// ================= jumpscare: it rushes at your face =================
+let jumpT = 0, jumpC = null, jumpBack = null;
+function jumpscare(C = CA) {
+  if (jumpT > 0) return;
+  jumpC = C; jumpT = 0.8; jumpBack = {pos: C.group.position.clone(), q: C.group.quaternion.clone(), op: C.opacity, pose: C.pose};
+  C.setOpacity(1); C.pose = 'lunge'; C.snap = 0;
+  shriek(); braam(); shake(); buzz([200, 50, 300]); hurtA = 1; LU.flash.value = Math.max(LU.flash.value, 0.35);
+}
+function updateJump(dt) {
+  if (jumpT <= 0) return;
+  jumpT -= dt;
+  const f = fwd(), k = Math.min(1, (0.8 - jumpT) / 0.22), dist = 6 - 4.55 * k * k;
+  const want = f.clone().multiplyScalar(dist); want.y -= 0.12;
+  jumpC.group.position.set(want.x, FLOOR, want.z);
+  jumpC.group.lookAt(0, FLOOR, 0);
+  jumpC.group.updateMatrixWorld(true);
+  const h = new THREE.Vector3(); jumpC.head.getWorldPosition(h);
+  jumpC.group.position.add(want.sub(h));
+  jumpC.group.position.x += (Math.random() - 0.5) * 0.05; jumpC.group.position.y += (Math.random() - 0.5) * 0.05;
+  if (jumpT <= 0) { jumpC.group.position.copy(jumpBack.pos); jumpC.group.quaternion.copy(jumpBack.q); jumpC.setOpacity(jumpBack.op); jumpC.pose = jumpBack.pose; }
 }
 
 // ================= the Watcher =================
-function figureTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 768; const x = c.getContext('2d');
-  x.fillStyle = 'rgb(16,15,16)'; x.strokeStyle = 'rgba(120,118,120,.5)'; x.lineWidth = 4; x.lineJoin = 'round';
-  x.beginPath(); x.ellipse(140, 96, 30, 42, 0.28, 0, Math.PI * 2); x.fill(); x.stroke();
-  const body = [[132,136],[150,138],[160,175],[188,186],[196,240],[206,330],[214,440],[224,560],[232,616],[222,620],[208,560],[196,470],[184,360],[176,420],[172,560],[176,760],[160,762],[150,600],[140,470],[128,470],[118,600],[108,762],[92,760],[96,560],[92,420],[84,360],[72,470],[60,560],[44,620],[36,616],[44,560],[54,440],[62,330],[72,240],[80,186],[108,175],[118,138]];
-  x.beginPath(); body.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke();
-  x.strokeStyle = 'rgb(16,15,16)'; x.lineWidth = 3;
-  [[226, 616], [40, 616]].forEach(([fx, fy]) => { for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + k * 6, fy + 44 - Math.abs(k) * 5); x.stroke(); } });
-  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(16,15,16,${Math.random() * 0.5})`; x.fillRect(30 + Math.random() * 200, 50 + Math.random() * 710, 2, 2 + Math.random() * 6); }
-  x.shadowColor = '#fff'; x.shadowBlur = 10; x.fillStyle = '#fff';
-  [[127, 93], [153, 101]].forEach(([ex, ey]) => { x.beginPath(); x.arc(ex, ey, 4.5, 0, Math.PI * 2); x.fill(); });
-  return new THREE.CanvasTexture(c);
-}
-const WT = {mesh: null, mat: null, state: 'off', dist: 6, yaw: 0, timer: 0, unseen: 0, sightings: 0};
-WT.mat = new THREE.ShaderMaterial({vertexShader: worldVert, fragmentShader: watchFrag, transparent: true, depthWrite: false,
-  uniforms: Object.assign({map: {value: figureTexture()}, vis: {value: 0}, time: {value: 0}}, LU)});
-WT.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66 * 1.6, 1.98 * 1.6), WT.mat); WT.mesh.visible = false; WT.mesh.renderOrder = 600; scene.add(WT.mesh);
+const WT = {mesh: CA.group, state: 'off', dist: 6, yaw: 0, timer: 0, unseen: 0, sightings: 0, vis: 0};
 const yawOf = d => Math.atan2(-d.x, -d.z);
-// heights are scaled so a 2 m figure stands on a floor 1.4 m below your eyes at the given distance
-function placeWatcher(yaw, dist) { WT.yaw = yaw; WT.dist = dist; const k = dist / 4.2, y = -0.42 * 1.6 * k; WT.mesh.scale.setScalar(k); WT.mesh.position.set(-Math.sin(yaw) * dist, y, -Math.cos(yaw) * dist); WT.mesh.lookAt(0, y, 0); }
+function placeWatcher(yaw, dist) { WT.yaw = yaw; WT.dist = dist; placeOnFloor(CA, yaw, dist); }
 function watcherGone(sound = true) { WT.state = 'off'; if (sound) { glitch(180); tone(1900, 0.25, 'square', 0.12, 300); noiseHit(0.3, 0.25, 2500); buzz(40); } }
 function updateWatcher(dt, now) {
-  const u = WT.mat.uniforms; u.time.value = now / 1000;
-  if (WT.state === 'off') { u.vis.value = Math.max(0, u.vis.value - dt * 8); WT.mesh.visible = u.vis.value > 0.01; return; }
-  WT.mesh.visible = true; u.vis.value = Math.min(1, u.vis.value + dt * 2.5);
-  const c = WT.mesh.position.clone(); c.y += 0.5 * WT.mesh.scale.x;
+  if (jumpT > 0 && jumpC === CA) return;
+  if (WT.state === 'off') { WT.vis = Math.max(0, WT.vis - dt * 8); CA.setOpacity(WT.vis); return; }
+  WT.vis = Math.min(1, WT.vis + dt * 2.5); CA.setOpacity(WT.vis);
+  CA.pose = WT.state === 'behind' || WT.unseen > 0.5 ? 'twitch' : 'idle';
+  const c = chestOf(CA);
   WT.timer += dt;
   if (WT.state === 'lurk') {
     if (beamOnIt(c, 0.975) && WT.timer > 0.3) { watcherGone(); if (D.phase === 'story') { WT.sightings++; D.nextWatch = 5 + Math.random() * 5; } return; }
     if (!onScreen(c)) { WT.unseen += dt; if (WT.unseen > 2.5 && WT.dist > 3) placeWatcher(WT.yaw, WT.dist - 0.6 * dt); } else WT.unseen = 0;
-    if (WT.dist <= 3 && WT.unseen > 3) { watcherGone(false); jumpscare(); hurtRaw(20); if (D.phase === 'story') { WT.sightings++; D.nextWatch = 6; } }
+    if (WT.dist <= 3 && WT.unseen > 3) { watcherGone(false); jumpscare(CA); hurtRaw(20); if (D.phase === 'story') { WT.sightings++; D.nextWatch = 6; } }
   } else if (WT.state === 'behind') {
-    const s = toScreen(c);
-    if (s.front && Math.abs(s.x - W / 2) < W * 0.42) { watcherGone(false); jumpscare(); hurtRaw(20); D.afterBehind(); }
-    else if (WT.timer > 14) { watcherGone(false); jumpscare(); hurtRaw(20); D.afterBehind(); }
+    const sc = toScreen(c);
+    if (sc.front && Math.abs(sc.x - W / 2) < W * 0.42) { watcherGone(false); jumpscare(CA); hurtRaw(20); D.afterBehind(); }
+    else if (WT.timer > 14) { watcherGone(false); jumpscare(CA); hurtRaw(20); D.afterBehind(); }
     else if (Math.random() < dt * 0.4) heavyBreath(WT.mesh.position);
   }
 }
@@ -556,7 +661,12 @@ D.afterBehind = () => { D.phase = 'rounds'; setTimeout(() => { if (G.state === '
 
 // ================= the Mimic fight =================
 const speedK = () => 1 + G.round * 0.35;
-function reveal(text) { if (M.state !== 'disguised') return; M.state = 'hunt'; say(text); scream(); buzz([60, 40, 160]); glitch(260); shake(); }
+function reveal(text) {
+  if (M.state !== 'disguised') return;
+  M.state = 'hunt'; M.photoFade = 0.01; M.dist = Math.min(M.dist, R0 * 0.95);
+  CB.setOpacity(1); CB.pose = 'twitch'; placeMimic();  // the photo burns away and it climbs out
+  say(text); scream(); buzz([60, 40, 160]); glitch(260); shake();
+}
 function stun(s) { M.state = 'stunned'; M.timer = s; }
 function hitMimic() {
   const s = M.state;
@@ -569,14 +679,16 @@ function hitMimic() {
   } else if (s === 'hunt' || s === 'recover') { say('BONG. It staggers. Hit it again!'); stun(1.2); }
 }
 function hurtRaw(n) { G.hp = Math.max(0, G.hp - n); if (G.hp <= 0) finish(false); }
-function hurt(n) { jumpscare(); hurtRaw(n); if (G.hp > 0) say('It got you! Swipe when its eyes flash red.'); }
+function hurt(n) { jumpscare(CB); hurtRaw(n); if (G.hp > 0) say('It got you! Swipe when its eyes flash red.'); }
 function updateMimic(dt, now) {
   if (!M.mesh || M.state === 'none' || M.state === 'dead') return;
   const p = mPos(), seen = onScreen(p, 30), lit = beamOnIt(p), u = M.mat.uniforms;
   u.time.value = now / 1000;
   u.reveal.value += ((M.state === 'disguised' ? 0 : 1) - u.reveal.value) * Math.min(1, dt * 2.5);
   u.red.value = M.state === 'windup' ? 1 : 0;
-  const near = SPHERE_R * 0.32;
+  if (M.photoFade > 0) { M.photoFade += dt * 1.5; u.burn.value = Math.min(1.05, M.photoFade); if (M.photoFade > 1.05) M.mesh.visible = false; }
+  if (M.state !== 'disguised' && !(jumpT > 0 && jumpC === CB)) CB.pose = {hunt: 'twitch', windup: 'lunge', recover: 'idle', stunned: 'stunned', weak: 'weak', dying: 'weak'}[M.state] || 'idle';
+  const near = SPHERE_R * 0.58;
   switch (M.state) {
     case 'disguised':
       if (G.roundT < 6) break;
@@ -597,7 +709,6 @@ function updateMimic(dt, now) {
     case 'hunt':
       if (breath) breath.gain.value = 0.7;
       M.dist = Math.max(near, M.dist - (lit ? 1.5 : 2.6) * speedK() * dt); placeMimic();
-      M.mesh.position.y += Math.sin(now / 90) * 0.03;
       if (M.dist <= near + 0.05) { M.state = 'windup'; M.timer = (seen ? 0.95 : 1.5) / Math.sqrt(speedK()); tone(140, 0.9, 'sawtooth', 0.15, 60, panner); }
       break;
     case 'windup':
@@ -616,15 +727,15 @@ function updateMimic(dt, now) {
       if (breath) breath.gain.value = 0.15;
       u.twitch.value = 0.3;
       if (lit) {
-        M.burnT += dt; M.darkT = 0; u.burn.value = 0.25 * (M.burnT / 2);
+        M.burnT += dt; M.darkT = 0; CB.burn = M.burnT / 2;
         if (Math.random() < dt * 6) noiseHit(0.08, 0.15, 3000);
         if (M.burnT >= 2) { M.state = 'dying'; M.timer = 1.3; say('It burns away in your light.'); scream(); }
-      } else if ((M.darkT += dt) > 8) { M.hp = 1; M.burnT = 0; u.burn.value = 0; M.state = 'hunt'; say('It got back up. Finish it with your light!'); scream(); }
+      } else if ((M.darkT += dt) > 8) { M.hp = 1; M.burnT = 0; CB.burn = 0; M.state = 'hunt'; say('It got back up. Finish it with your light!'); scream(); }
       break;
     case 'dying':
-      M.timer -= dt; u.burn.value = 0.25 + 0.8 * (1 - M.timer / 1.3);
+      M.timer -= dt; CB.burn = 1; CB.setOpacity(Math.max(0, M.timer / 1.3));
       if (breath) breath.gain.value = 0;
-      if (M.timer <= 0) { M.state = 'dead'; scene.remove(M.mesh); roundCleared(); }
+      if (M.timer <= 0) { M.state = 'dead'; scene.remove(M.mesh); CB.setOpacity(0); CB.burn = 0; roundCleared(); }
       break;
   }
   hb -= dt;
@@ -685,7 +796,7 @@ function press(id, fn) {
 function doSwing() {
   if (G.state !== 'play' || G.swingCool > 0) return;
   G.swingCool = 0.4; G.swingAnim = 0.25;
-  if (M.mesh && !['dead', 'dying', 'weak', 'none'].includes(M.state) && onScreen(mPos(), 60) && M.dist < R0 * 0.55) { hitMimic(); tone(260, 0.5, 'triangle', 0.35, 180); }
+  if (M.mesh && !['dead', 'dying', 'weak', 'none'].includes(M.state) && onScreen(mPos(), 80) && M.dist < R0 * 0.72) { hitMimic(); tone(260, 0.5, 'triangle', 0.35, 180); }
   else tone(180, 0.2, 'triangle', 0.08, 120);
 }
 press('bSwing', d => d && doSwing());
@@ -843,6 +954,9 @@ function loop(now) {
     updateWatcher(dt, now);
     updateMimic(dt, now);
   }
+  CA.update(dt); CB.update(dt); updateJump(dt);
+  spot.intensity = LU.beamOn.value * LU.lscale.value * 1.8;
+  hemi.intensity = 0.06 + LU.flash.value * 1.5 + Math.max(0, G.dawn);
   updateListener();
   if (G.state === 'scan' && scanStep === 1) { renderer.setClearColor(0x000000, 0); renderer.clear(); }  // show the live camera while photographing
   else { renderer.setClearColor(0x000000, 1); renderer.render(scene, camera); }
